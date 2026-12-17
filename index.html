@@ -1,6 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Money Tracker</title>
 <style>
   html { color-scheme: light dark; }
-  body { text-align: left; margin: 0; }
+  body { text-align: left; margin: 0; background: var(--bg); }
   :root{
     --bg:#f4f6f8; --card:#ffffff; --card2:#f8fafc; --text:#0f172a; --muted:#64748b;
     --line:#e2e8f0; --green:#059669; --green-bg:#ecfdf5; --red:#dc2626; --red-bg:#fef2f2;
@@ -84,9 +90,15 @@
   .tt-tval.is-short { color:var(--red); }
   .tt-tval.is-over { color:var(--green); }
   .tt-tval.is-even { color:var(--blue); }
+  .tt-dlg { border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:var(--text); max-width:380px; width:calc(100% - 32px); padding:14px; box-shadow:var(--shadow); }
+  .tt-dlg::backdrop { background:rgba(0,0,0,.45); }
+  .tt-dlg h2 { margin:0 0 4px; font-size:.95rem; }
+  .tt-dlg p { margin:0 0 8px; color:var(--muted); font-size:.78rem; line-height:1.35; }
+  .tt-btn-warn { background:var(--red); border-color:var(--red); color:#fff; }
   .tt-tbar-empty { font-size:.72rem; color:var(--muted); padding:6px 0 2px; }
 </style>
-
+</head>
+<body>
 <div class="tt-app">
   <div class="tt-head">
     <div>
@@ -101,9 +113,12 @@
       </div>
       <button type="button" class="tt-btn tt-btn-sm" id="backupDirBtn" title="Choose folder for automatic JSON backups (keeps latest 5)">Set backup folder</button>
       <button type="button" class="tt-btn tt-btn-sm" id="backupNowBtn" title="Save a timestamped JSON backup right now">Backup now</button>
+      <button type="button" class="tt-btn tt-btn-sm" id="restoreBtn" title="Load entries from a backup JSON file">Restore backup</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
     </div>
   </div>
   <div id="backupStatus" style="font-size:.69rem;color:var(--muted);margin:-4px 0 6px;min-height:1em;"></div>
+  <div id="storageWarn" class="tt-msg tt-err" hidden>Warning: this browser is blocking or has run out of storage, so your changes will be lost when you close the page. Use Backup now to keep a copy.</div>
 
   <!-- Summary KPIs -->
   <div class="tt-kpis">
@@ -194,6 +209,16 @@
     <div class="tt-empty" id="historyEmpty">No entries yet. Add your initial deposit above to get started.</div>
   </div>
 
+  <dialog id="dlg" class="tt-dlg">
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgMsg"></p>
+    <input class="tt-in" id="dlgInput" type="text" hidden autocomplete="off">
+    <div class="tt-form-actions" style="justify-content:flex-end;">
+      <button type="button" class="tt-btn" id="dlgCancel">Cancel</button>
+      <button type="button" class="tt-btn tt-btn-primary" id="dlgOk">OK</button>
+    </div>
+  </dialog>
+
   <p class="tt-note">Saved automatically in this browser on this device.</p>
 </div>
 
@@ -217,13 +242,16 @@
     var d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
   }
+  function ymd(d){
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
   function fmtMoney(n){
     return new Intl.NumberFormat(undefined, { style:"currency", currency:"USD", minimumFractionDigits:2, maximumFractionDigits:2 }).format(+n || 0);
   }
   function fmtPhp(usd){
     var rate = (typeof state.phpRate === "number" && isFinite(state.phpRate) && state.phpRate > 0) ? state.phpRate : 58;
     var val = (+usd || 0) * rate;
-    return "Php" + new Intl.NumberFormat(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 }).format(val);
+    return (val < 0 ? "-" : "") + "Php" + new Intl.NumberFormat(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 }).format(Math.abs(val));
   }
   function fmtSignedPhp(usd){
     return (usd > 0 ? "+" : "") + fmtPhp(usd);
@@ -254,7 +282,26 @@
     } catch(e) {}
     return { entries: [], dailyTarget: 25, phpRate: 58 };
   }
-  function saveState(){ try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
+  function saveState(){
+    var ok = true;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){ ok = false; }
+    var w = document.getElementById("storageWarn");
+    if (w) w.hidden = ok;
+    scheduleAutoBackup();
+    return ok;
+  }
+
+  function sanitizeEntries(arr){
+    var seen = {};
+    return arr.filter(function(e){
+      return e && TYPES[e.type] && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || "")) && isFinite(+e.amount) && +e.amount > 0;
+    }).map(function(e){
+      var id = String(e.id || uid());
+      if (seen[id]) id = uid();
+      seen[id] = true;
+      return { id: id, type: e.type, amount: +e.amount, date: e.date, note: String(e.note || ""), createdAt: +e.createdAt || Date.now() };
+    });
+  }
 
   function sortedEntries(){
     return state.entries.slice().sort(function(a, b){
@@ -281,6 +328,36 @@
   }
 
   var $ = function(id){ return document.getElementById(id); };
+
+  // In-page dialog (window.confirm/prompt are blocked in some embedded browsers)
+  function askDialog(o){
+    var dlg = $("dlg");
+    if (!dlg || typeof dlg.showModal !== "function") {
+      if (o.input) { var t = window.prompt(o.message); return Promise.resolve(t === null ? null : t); }
+      return Promise.resolve(window.confirm(o.message) ? "" : null);
+    }
+    return new Promise(function(resolve){
+      var inp = $("dlgInput"), ok = $("dlgOk"), cancel = $("dlgCancel"), settled = false;
+      $("dlgTitle").textContent = o.title || "";
+      $("dlgMsg").textContent = o.message || "";
+      inp.hidden = !o.input; inp.value = ""; inp.placeholder = o.placeholder || "";
+      ok.textContent = o.ok || "OK";
+      ok.className = "tt-btn " + (o.danger ? "tt-btn-warn" : "tt-btn-primary");
+      function finish(v){
+        if (settled) return;
+        settled = true;
+        ok.onclick = null; cancel.onclick = null; inp.onkeydown = null; dlg.onclose = null;
+        if (dlg.open) dlg.close();
+        resolve(v);
+      }
+      ok.onclick = function(){ finish(o.input ? inp.value : ""); };
+      cancel.onclick = function(){ finish(null); };
+      inp.onkeydown = function(ev){ if (ev.key === "Enter") { ev.preventDefault(); ok.click(); } };
+      dlg.onclose = function(){ finish(null); };
+      dlg.showModal();
+      if (o.input) inp.focus();
+    });
+  }
 
   function renderAll(){
     var c = compute();
@@ -314,7 +391,7 @@
         '<td><span class="tt-badge tt-badge-' + e.type + '">' + TYPES[e.type].label + "</span></td>" +
         "<td>" + (e.note ? esc(e.note) : '<span style="color:var(--muted)">—</span>') + "</td>" +
         '<td class="tt-num"><strong>' + amt + "</strong></td>" +
-        '<td class="tt-num"><strong>' + esc(fmtMoney(c.runningById[e.id] || 0)) + "</strong></td>" +
+        '<td class="tt-num"><strong class="' + ((c.runningById[e.id] || 0) < 0 ? "tt-neg" : "") + '">' + esc(fmtMoney(c.runningById[e.id] || 0)) + "</strong></td>" +
         '<td><div class="tt-rowbtns">' +
           '<button type="button" class="tt-btn tt-btn-sm" data-edit="' + esc(e.id) + '">Edit</button>' +
           '<button type="button" class="tt-btn tt-btn-sm tt-btn-danger" data-del="' + esc(e.id) + '">Delete</button>' +
@@ -339,9 +416,23 @@
       byDate[e.date] += (e.type === "profit" ? e.amount : -e.amount);
     });
     var today = todayStr();
-    var dates = Object.keys(byDate).sort();
-    if (dates.indexOf(today) === -1) dates.push(today);
-    dates.sort();
+    var keys = Object.keys(byDate).sort();
+    var dates = [];
+    if (!keys.length) {
+      dates = [today];
+    } else {
+      var startStr = keys[0] < today ? keys[0] : today;
+      var endStr = keys[keys.length - 1] > today ? keys[keys.length - 1] : today;
+      var sp = startStr.split("-");
+      var cur = new Date(+sp[0], +sp[1]-1, +sp[2]);
+      var guard = 0;
+      while (guard++ < 4000) {
+        var ds = ymd(cur);
+        dates.push(ds);
+        if (ds >= endStr) break;
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
 
     var carry = 0;
     var rows = dates.map(function(d){
@@ -436,7 +527,7 @@
     el.className = "tt-msg " + (msg ? (isErr ? "tt-err" : "tt-ok") : "");
   }
 
-  function resetForm(){
+  function resetForm(keepType){
     editingId = null;
     $("entryDate").value = todayStr();
     $("entryAmount").value = "";
@@ -444,7 +535,7 @@
     $("formTitle").textContent = "Add entry";
     $("saveBtn").textContent = "Add entry";
     $("cancelEditBtn").hidden = true;
-    setType("deposit");
+    setType(keepType ? selectedType : "deposit");
   }
 
   function startEdit(id){
@@ -466,10 +557,12 @@
   function deleteEntry(id){
     var e = state.entries.find(function(x){ return x.id === id; });
     if (!e) return;
-    if (!window.confirm("Delete this " + TYPES[e.type].label.toLowerCase() + " of " + fmtMoney(e.amount) + "?")) return;
-    state.entries = state.entries.filter(function(x){ return x.id !== id; });
-    if (editingId === id) resetForm();
-    saveState(); renderAll(); setMsg("Entry deleted.", false);
+    askDialog({ title: "Delete entry", message: "Delete this " + TYPES[e.type].label.toLowerCase() + " of " + fmtMoney(e.amount) + "?", ok: "Delete", danger: true }).then(function(v){
+      if (v === null) return;
+      state.entries = state.entries.filter(function(x){ return x.id !== id; });
+      if (editingId === id) resetForm();
+      saveState(); renderAll(); setMsg("Entry deleted.", false);
+    });
   }
 
   $("typeSeg").addEventListener("click", function(ev){
@@ -491,20 +584,21 @@
       state.entries.push({ id: uid(), type: selectedType, amount: amt, date: date, note: note, createdAt: Date.now() });
       setMsg("Saved: " + TYPES[selectedType].label + " of " + fmtMoney(amt) + ".", false);
     }
-    saveState(); resetForm(); renderAll();
+    saveState(); resetForm(true); renderAll();
   });
 
   $("cancelEditBtn").addEventListener("click", function(){ resetForm(); setMsg(""); });
 
   $("clearBtn").addEventListener("click", function(){
     if (!state.entries.length) { setMsg("There is no data to clear.", true); return; }
-    var typed = window.prompt("Type CLEARALLDATA to permanently delete all entries. This cannot be undone.");
-    if (typed === null) return;
-    if (typed.trim() !== "CLEARALLDATA") {
-      setMsg('Data not cleared: you must type CLEARALLDATA exactly.', true);
-      return;
-    }
-    state.entries = []; saveState(); resetForm(); renderAll(); setMsg("All data cleared.", false);
+    askDialog({ title: "Clear all data", message: "Type CLEARALLDATA to permanently delete all entries. This cannot be undone.", input: true, placeholder: "CLEARALLDATA", ok: "Clear all", danger: true }).then(function(typed){
+      if (typed === null) return;
+      if (typed.trim() !== "CLEARALLDATA") {
+        setMsg('Data not cleared: you must type CLEARALLDATA exactly.', true);
+        return;
+      }
+      state.entries = []; saveState(); resetForm(); renderAll(); setMsg("All data cleared.", false);
+    });
   });
 
   $("dailyTargetInput").addEventListener("input", function(){
@@ -694,6 +788,53 @@
     writeBackupToDir(cachedDirHandle, false);
   }
 
+  // Keeps one always-current file in the backup folder (not counted in the 5 timestamped backups)
+  var latestTimer = null;
+  function scheduleAutoBackup(){
+    if (!cachedDirHandle) return;
+    clearTimeout(latestTimer);
+    latestTimer = setTimeout(function(){
+      hasReadWritePermission(cachedDirHandle, false).then(function(ok){
+        if (!ok) return;
+        return cachedDirHandle.getFileHandle("trading-tracker-latest.json", { create: true }).then(function(fh){
+          return fh.createWritable();
+        }).then(function(w){
+          return w.write(buildBackupPayload()).then(function(){ return w.close(); });
+        });
+      }).catch(function(){});
+    }, 1500);
+  }
+
+  // Restore from a backup JSON file
+  $("restoreBtn").addEventListener("click", function(){ $("restoreFile").click(); });
+  $("restoreFile").addEventListener("change", function(){
+    var inp = this, f = inp.files && inp.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onerror = function(){ inp.value = ""; setBackupStatus("Could not read that file.", true); };
+    r.onload = function(){
+      inp.value = "";
+      var data;
+      try { data = JSON.parse(String(r.result)); } catch(e) { setBackupStatus("That file is not valid JSON.", true); return; }
+      if (!data || !Array.isArray(data.entries)) { setBackupStatus("That file is not a tracker backup.", true); return; }
+      var list = sanitizeEntries(data.entries);
+      if (!list.length) { setBackupStatus("That backup has no valid entries.", true); return; }
+      askDialog({
+        title: "Restore backup",
+        message: "Replace your current " + state.entries.length + " entries with " + list.length + " entries from " + f.name + "? This overwrites what is in the app now.",
+        ok: "Restore", danger: true
+      }).then(function(v){
+        if (v === null) return;
+        state.entries = list;
+        if (typeof data.dailyTarget === "number" && isFinite(data.dailyTarget) && data.dailyTarget >= 0) state.dailyTarget = data.dailyTarget;
+        if (typeof data.phpRate === "number" && isFinite(data.phpRate) && data.phpRate > 0) state.phpRate = data.phpRate;
+        saveState(); resetForm(); renderAll();
+        setBackupStatus("Restored " + list.length + " entries from " + f.name + ".", false);
+      });
+    };
+    r.readAsText(f);
+  });
+
   if ($("backupDirBtn")) {
     $("backupDirBtn").addEventListener("click", pickBackupFolder);
   }
@@ -735,3 +876,5 @@
   renderAll();
 })();
 </script>
+</body>
+</html>
