@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<!-- saved from url=(0037)https://upload.perchance.org/embed#{} -->
+<html style="--box-color: #232323; --border-color: #323232;"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width">
+  <title>📁 Perchance File Upload Embed</title>
+<script src="./api.js.download" defer="" data-turnstile-script="true"></script></head>
+<body style="color-scheme: dark; color: rgb(216, 212, 207); background-color: rgb(21, 21, 21);">
+  <style>
+    body {
+      font-family: sans-serif;
+    }
+
+    .loadingSpinner {
+      pointer-events: none;
+      width: 0.5em;
+      height: 0.5em;
+      border: 0.1em solid transparent;
+      border-color: #eee;
+      border-top-color: #585858;
+      border-radius: 50%;
+      animation: loadingSpin 1s linear infinite;
+      display: inline-block;
+    } 
+    @keyframes loadingSpin {
+      100% {
+        transform: rotate(360deg)
+      }
+    }
+
+    span.filename-ellipsis:before {
+      content: "...";
+      opacity: 0.3;
+      font-size: initial;
+      color: initial;
+    }
+  </style>
+
+  <script>
+    // Hidden-tab-safe wait: browsers intensively throttle setTimeout in hidden cross-origin
+    // iframes (~1 wake/minute) — worker timers are exempt. The worker is TEMPORARY: it spins
+    // up on first use and terminates ~5s after the last pending wait resolves (recreated on
+    // demand), so idle embeds hold no thread.
+    window.hiddenSafeWait = (function () {
+      let worker = null, pending = 0, reapTimer = null;
+      let seq = 0; const waiters = {};
+      function reapIfIdle() {
+        clearTimeout(reapTimer);
+        reapTimer = setTimeout(function () {
+          if (pending === 0 && worker) { try { worker.terminate(); } catch (e) {} worker = null; }
+        }, 5000);
+      }
+      function ensure() {
+        if (worker) return worker;
+        try {
+          const src = "onmessage=function(e){setTimeout(function(){postMessage(e.data.id)}, e.data.ms)}";
+          worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+          worker.onmessage = function (e) {
+            const r = waiters[e.data];
+            if (r) { delete waiters[e.data]; pending--; r(); if (pending === 0) reapIfIdle(); }
+          };
+        } catch (e) { worker = null; return null; } // blob workers blocked -> plain setTimeout fallback
+        return worker;
+      }
+      return function (ms) {
+        return new Promise(function (resolve) {
+          const w = ensure();
+          if (!w) return setTimeout(resolve, ms);
+          const id = ++seq; waiters[id] = resolve; pending++;
+          try { w.postMessage({ id: id, ms: ms }); } catch (e) { delete waiters[id]; pending--; setTimeout(resolve, ms); }
+        });
+      };
+    })();
+    window.urlHashData = JSON.parse(decodeURIComponent(new URL(window.location.href).hash.slice(1)));
+  </script>
+
+  <h1 style="text-align:center;">Perchance File Uploader</h1>
+  <div style="text-align:center; display:flex; justify-content:center; align-items:center; gap:0.25rem; position:relative; bottom:-2rem; z-index:10; height:0;">
+    File Expiry:
+    <select id="expiresSelectEl">
+      <option value="">never</option>
+      <option value="3600000">1 hour</option>
+      <option value="86400000">1 day</option>
+      <option value="604800000">1 week</option>
+      <option value="2592000000">1 month</option>  
+      <option value="7776000000">3 months</option>
+      <option value="31536000000">1 year</option>
+    </select>
+    <span onclick="alert(`The uploaded file may be deleted after this amount of time. Adding a file expiry increases max allowed upload. For example, setting expiry to 1 day increases max daily upload, and max file size by 400x. Setting expiry to 1 year increases limits by 20x. Note that the file 𝗺𝗮𝘆 last longer than the expiry you set - i.e. instant deletion after the set expiry time is not guaranteed. If you previously uploaded a file with an expiry date, but now want to make it permanent, simply upload it again without an expiry.`)" style="cursor:pointer;">ℹ️</span>
+  </div>
+  <div style="max-width:1050px; margin:0 auto;">
+    <div id="dropzoneEl" style="opacity:0.8; position:relative; display:flex; justify-content:center; align-items:center; flex-direction:column; height:200px; padding:10px; border:4px dashed var(--border-color, #aaaaaa); background: var(--box-color, #dedede); cursor:pointer;">
+      <div>📁 drop files here or click to upload 💾</div>
+      <div style="font-size:80%; margin-top:0.5rem; opacity:0.7;">(you can also <b>paste</b> files and URLs)</div>
+    </div>
+
+    <div id="displayFormattedFileListButtonCtn" style="display:none; text-align:center; margin-top:1rem;"><button onclick="displayFormattedFileList()" style="cursor:pointer;">📄 show file list as plain text</button></div>
+    <ul id="fileListEl"></ul>
+    <div id="clearFileListButtonCtn" style="display:none; text-align:center; margin-top:1rem;"><button onclick="clearFileList()" style="cursor:pointer;">🧹 clear upload history log</button></div>
+  </div>
+
+  <ul style="opacity:0.7;max-width: 850px;margin: 0 auto;margin-bottom: 1rem;text-align: left;margin-top: 5rem; font-size: 85%;">
+    <li style="margin-top:0.25rem;">you can paste text/images/etc. from your clipboard to upload it</li>
+    <li style="margin-top:0.25rem;">you can also paste a URL and the data at that URL will be uploaded</li>
+    <li style="margin-top:0.25rem;">uploaded files are accessible to anyone with the link (uploads are not publicly listed anywhere)</li>
+    <li style="margin-top:0.25rem;">file delete buttons expire after 3 days, after which <b>storage is permanent</b> unless you've set an expiry</li>
+    <li style="margin-top:0.25rem;"><b>all uploads are anonymous</b>, and are not associated with your account or IP (hashes used for quota/rate-limiting are ephemeral)</li>
+    <li style="margin-top:0.25rem;">the 'clear upload history log' button just clears the list from your browser storage, it does <i>not</i> delete the files</li>
+    <li style="margin-top:0.25rem;">deletion is <i>not</i> immediate due to caching, but it should be completely gone within a day or so</li>
+    <li style="margin-top:0.25rem;">regular/long-standing users have higher daily allowances and max file sizes</li>
+    <li style="margin-top:0.25rem;">need to upload more? you might want to use a service like <a href="https://catbox.moe/" target="_blank">catbox.moe</a></li>
+    <li style="margin-top:0.25rem;">advantage of using this uploader is that you know <i>for sure</i> that your files will be kept forever (pls don't abuse it)</li>
+    <li style="margin-top:0.25rem;">WebP is <u>much</u> smaller/better than PNG if you need transparency - use <a href="https://squoosh.app/" target="_blank">squoosh</a> to convert images before uploading</li>
+  </ul>
+
+  <script>
+    function createKv() {
+      // let idbKeyval = await import("https://cdn.jsdelivr.net/npm/idb-keyval@6/+esm");
+      let idbKeyval = (function() { // This is v6.2.1
+        function e(e){return new Promise(((t,n)=>{e.oncomplete=e.onsuccess=()=>t(e.result),e.onabort=e.onerror=()=>n(e.error)}))}function t(t,n){const r=indexedDB.open(t);r.onupgradeneeded=()=>r.result.createObjectStore(n);const o=e(r);return(e,t)=>o.then((r=>t(r.transaction(n,e).objectStore(n))))}let n;function r(){return n||(n=t("keyval-store","keyval")),n}function o(t,n=r()){return n("readonly",(n=>e(n.get(t))))}function u(t,n,o=r()){return o("readwrite",(r=>(r.put(n,t),e(r.transaction))))}function c(t,n=r()){return n("readwrite",(n=>(t.forEach((e=>n.put(e[1],e[0]))),e(n.transaction))))}function s(t,n=r()){return n("readonly",(n=>Promise.all(t.map((t=>e(n.get(t)))))))}function a(t,n,o=r()){return o("readwrite",(r=>new Promise(((o,u)=>{r.get(t).onsuccess=function(){try{r.put(n(this.result),t),o(e(r.transaction))}catch(e){u(e)}}}))))}function i(t,n=r()){return n("readwrite",(n=>(n.delete(t),e(n.transaction))))}function l(t,n=r()){return n("readwrite",(n=>(t.forEach((e=>n.delete(e))),e(n.transaction))))}function f(t=r()){return t("readwrite",(t=>(t.clear(),e(t.transaction))))}function d(t,n){return t.openCursor().onsuccess=function(){this.result&&(n(this.result),this.result.continue())},e(t.transaction)}function h(t=r()){return t("readonly",(t=>{if(t.getAllKeys)return e(t.getAllKeys());const n=[];return d(t,(e=>n.push(e.key))).then((()=>n))}))}function y(t=r()){return t("readonly",(t=>{if(t.getAll)return e(t.getAll());const n=[];return d(t,(e=>n.push(e.value))).then((()=>n))}))}function p(t=r()){return t("readonly",(n=>{if(n.getAll&&n.getAllKeys)return Promise.all([e(n.getAllKeys()),e(n.getAll())]).then((([e,t])=>e.map(((e,n)=>[e,t[n]]))));const r=[];return t("readonly",(e=>d(e,(e=>r.push([e.key,e.value]))).then((()=>r))))}))}
+        return {clear:f,createStore:t,del:i,delMany:l,entries:p,get:o,getMany:s,keys:h,set:u,setMany:c,update:a,values:y};
+      })();
+      return new Proxy(idbKeyval, { // so api is like: kv.myStoreName.get(...)
+        get(target, prop, receiver) {
+          const store = idbKeyval.createStore(`${prop}-db`, `${prop}-store`);
+          return {
+            get: (key) => idbKeyval.get(key, store),
+            set: (key, value) => idbKeyval.set(key, value, store),
+            delete: (key) => idbKeyval.del(key, store),
+            entries: () => idbKeyval.entries(store),
+          };
+        },
+      });
+    }
+    window.kv = createKv();
+
+    let dropzone = document.getElementById('dropzoneEl');
+
+    const originalDropzoneHtml = dropzone.innerHTML;
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.style.opacity = 1;
+    });
+
+    dropzone.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dropzone.style.opacity = 0.8;
+    });
+
+    async function getFileType(fileOrBlob) {
+      if(fileOrBlob.type) return fileOrBlob.type;
+      if(!window.fileTypeFromBuffer) {
+        let fileType = await import("https://cdn.jsdelivr.net/npm/file-type@19.5.0/+esm");
+        window.fileTypeFromBuffer = fileType.fileTypeFromBuffer;
+      }
+      let fileType = await fileTypeFromBuffer(await fileOrBlob.arrayBuffer());
+      if(fileType?.mime) return fileType.mime;
+      if(fileOrBlob?.name?.endsWith(".jsonl")) return "text/plain";
+      if(fileOrBlob?.name?.endsWith(".torrent")) return "application/x-bittorrent";
+      return "application/octet-stream";
+    }
+    async function getFileExtension(fileOrBlob) {
+      if(!window.fileTypeFromBuffer) {
+        let fileType = await import("https://cdn.jsdelivr.net/npm/file-type@19.5.0/+esm");
+        window.fileTypeFromBuffer = fileType.fileTypeFromBuffer;
+      }
+      let fileType = await fileTypeFromBuffer(await fileOrBlob.arrayBuffer());
+      if(fileType?.ext) return fileType.ext;
+      return "";
+    }
+
+    dropzone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      dropzone.style.opacity = 0.8;
+      
+      
+      let files = [];
+      for(let file of e.dataTransfer.files) {
+        let name = file.name;
+
+        let ext = await getFileExtension(file);
+        if(ext === "bin" && name.includes(".")) name = name; // don't add file extension to binary files that already have a `.` in name (e.g. foo.safetensors)
+        else if(ext === "jpg" && name.endsWith(".jpeg")) name = name; // since getFileExtension returns 'jpg' for jpeg files
+        else if(ext && !name.endsWith("."+ext)) name = name+"."+ext;
+        
+        files.push({name:name, url:await blobToDataUrl(file), type:await getFileType(file)});
+      }
+      handleFiles(files);
+    });
+
+    dropzone.addEventListener('click', async (e) => {
+      dropzoneEl.innerHTML = `<span class="loadingSpinner"></span>`; // <-- because for some reason (maybe only on my chrome linux machine) it's taking a few seconds for the file upload popup to appear
+      setTimeout(() => {
+        dropzoneEl.innerHTML = originalDropzoneHtml;
+      }, 2000);
+
+      async function processFilesOrFileHandles(unprocessedFiles) {
+        unprocessedFiles = [...unprocessedFiles];
+        let fileBatch = [];
+        while(unprocessedFiles.length > 0) {
+          let f = unprocessedFiles.shift();
+          let file = f.getFile ? await f.getFile() : f;
+          let name = file.name;
+
+          let ext = await getFileExtension(file);
+          if(ext === "bin" && name.includes(".")) name = name; // don't add file extension to binary files that already have a `.` in name (e.g. foo.safetensors)
+          else if(ext === "jpg" && name.endsWith(".jpeg")) name = name; // since getFileExtension returns 'jpg' for jpeg files
+          else if(ext && !name.endsWith("."+ext)) name = name+"."+ext;
+          
+          fileBatch.push({name, url:await blobToDataUrl(file), type:await getFileType(file)});
+          if(fileBatch.length > 20) {
+            await handleFiles(fileBatch);
+            fileBatch = [];
+          }
+        }
+        await handleFiles(fileBatch);
+      }
+      
+      if(window.showOpenFilePicker) { // use File System Access API if available, since it's more memory-efficient for many-file uploads
+        try {
+          let fileHandles = await window.showOpenFilePicker({ multiple: true });
+          await processFilesOrFileHandles(fileHandles);
+          return;
+        } catch(e) {
+          console.error(e);
+        }
+      }
+
+      // fallback:
+      let fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.multiple = true;
+      fileInput.onchange = async e => {
+        dropzoneEl.innerHTML = originalDropzoneHtml;
+        processFilesOrFileHandles(e.target.files);
+      };
+      fileInput.click();
+    });
+
+    // Chrome's right-click "Copy image" puts two things on the clipboard: the bitmap as an
+    // image/png file item, and the source markup as a text/html item (`<meta charset='utf-8'>
+    // <img src="…"/>` on mac/linux, `<html><body><!--StartFragment--><img …><!--EndFragment-->…`
+    // on windows; firefox adds alt/width/height). Nothing in the text itself marks it as an image
+    // copy — the only signals are the html item type and the accompanying png. Returns the src
+    // of a lone <img> (nothing else in the fragment), else null.
+    function loneImgSrcFromHtml(html) {
+      let fragment = html
+        .replace(/<!--StartFragment-->|<!--EndFragment-->/g, "")
+        .replace(/<meta\b[^>]*>/gi, "")
+        .replace(/<\/?(?:html|head|body)\b[^>]*>/gi, "")
+        .trim();
+      let img = fragment.match(/^<img\s+([^<>]*?)\/?>$/i);
+      if(!img) return null;
+      let src = img[1].match(/(?:^|\s)src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i);
+      return src ? (src[1] ?? src[2] ?? src[3]).trim() : null;
+    }
+
+    // `text` is the user's pasted string (or the src pulled out of a pasted <img>). A lone
+    // http(s) URL is sent as-is so the server downloads it; anything else becomes a text file.
+    async function pastedTextToFile(text) {
+      text = text.trim();
+      if((text.startsWith("https://") || text.startsWith("http://")) && !text.includes("\n")) {
+        let name = text.replace(/\?.*$/, "").split("/").pop();
+        if(!name.includes(".")) {
+          name += ".txt";
+        }
+        return {name, url:text, type:'text/plain'};
+      }
+      let blob = new Blob([text], {type : 'text/plain'});
+      let url = await blobToDataUrl(blob);
+      return {name:"clipboard.txt", url, type:'text/plain'};
+    }
+
+    async function pastedBlobToFile(blob) {
+      // browsers (or, chrome, at least - or maybe it's an OS-level thing) convert images to png when pasting.
+      // png is a bad default format, so we convert to webp if possible. if they really did want png, then they
+      // can always use drag and drop, or the file chooser.
+      if(blob.type === "image/png") {
+        try {
+          blob = await changeImageBlobType(blob, "image/webp");
+        } catch(e) {
+          console.error(e); // safari doesn't yet support conversion to webp
+        }
+      }
+
+      let name = blob.name;
+      let url = await blobToDataUrl(blob);
+
+      let ext = await getFileExtension(blob);
+      if(ext === "bin" && name.includes(".")) name = name; // don't add file extension to binary files that already have a `.` in name (e.g. foo.safetensors)
+      else if(ext && !name.endsWith("."+ext)) name = name+"."+ext;
+
+      return {name, url, type:await getFileType(blob)};
+    }
+
+    document.addEventListener('paste', async (event) => {
+      // The DataTransferItemList is emptied as soon as this handler yields, so every
+      // getAsFile()/getAsString() must happen synchronously, before the first await.
+      let items = (event.clipboardData || window.clipboardData).items;
+      let blobs = [];
+      let strings = {}; // type -> promise of the text
+      for(let i = 0; i < items.length; i++) {
+        if(items[i].kind === "file") {
+          let blob = items[i].getAsFile();
+          if(blob) blobs.push(blob);
+        } else if(items[i].kind === "string" && !strings[items[i].type]) {
+          let item = items[i];
+          strings[item.type] = new Promise(r => item.getAsString(r));
+        }
+      }
+
+      let files = [];
+      let html = strings["text/html"] ? await strings["text/html"] : "";
+      let plain = strings["text/plain"] ? await strings["text/plain"] : "";
+      let imgSrc = loneImgSrcFromHtml(html);
+
+      if(imgSrc && /^https?:\/\//.test(imgSrc)) {
+        // "copy image" in a browser: upload from the original URL (keeps the source format
+        // instead of the clipboard's re-encoded png). The png comes along as a fallback in
+        // case the URL can't be fetched (hotlink protection, login-only pages, etc.).
+        let file = await pastedTextToFile(imgSrc);
+        let bitmap = blobs.find(b => b.type.startsWith("image/"));
+        if(bitmap) {
+          blobs = blobs.filter(b => b !== bitmap);
+          file.fallback = await pastedBlobToFile(bitmap);
+        }
+        files.push(file);
+      } else if(imgSrc && imgSrc.startsWith("data:")) {
+        // the picture is inline in the markup; the clipboard bitmap (if any) is the same picture
+        if(!blobs.some(b => b.type.startsWith("image/"))) {
+          let blob = await fetch(imgSrc).then(r => r.blob()).catch(() => null);
+          if(blob) files.push(await pastedBlobToFile(new File([blob], "image."+(blob.type.split("/")[1] || "bin"), {type:blob.type})));
+        }
+      } else if(plain.trim()) {
+        // rich-text copies carry both text/plain and text/html; the plain one is the content
+        files.push(await pastedTextToFile(plain));
+      } else if(html.trim()) {
+        files.push(await pastedTextToFile(html));
+      }
+
+      for(let blob of blobs) {
+        files.push(await pastedBlobToFile(blob));
+      }
+      handleFiles(files);
+    });
+    // focus is needed for paste to work — but ONLY when this page is what the user is
+    // actually looking at (standalone tab, or a visible embed like /upload.html). Plugins
+    // also load this page as an INVISIBLE iframe inside generators/the editor, and an
+    // unconditional grab yanked focus from the editor a few seconds after entering edit
+    // mode (2026-08-22 investigation).
+    function shouldGrabFocus() {
+      if (window === window.top) return true;
+      try {
+        if (document.visibilityState !== "visible") return false;
+        return window.innerWidth >= 50 && window.innerHeight >= 50; // hidden/display:none embeds report ~0x0
+      } catch (e) { return false; }
+    }
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (shouldGrabFocus()) window.focus();
+
+      let persistent = await navigator.storage.persist();
+      if(!persistent) console.warn("Browser denied persistent local storage.");
+    });
+    // when user comes back to this tab, grab focus:
+    document.addEventListener("visibilitychange", () => {
+      if(document.visibilityState === "visible" && shouldGrabFocus()) {
+        window.focus();
+      }
+    });
+
+    setTimeout(async () => {
+      let persistent = await navigator.storage.persist();
+      if(!persistent) console.warn("Browser denied persistent local storage.");
+    }, 1000*60*20);
+
+    function changeImageBlobType(inputBlob, newType) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          canvas.getContext('2d').drawImage(image, 0, 0);
+          canvas.toBlob((outputBlob) => {
+            if(newType !== outputBlob.type) {
+              reject("conversion_failed");
+            } else {
+              resolve(new File([outputBlob], (inputBlob.name || "image").split(".").slice(0, -1)+".webp", { type: newType }));
+            }
+          }, newType);
+          URL.revokeObjectURL(image.src);
+        };
+        image.src = URL.createObjectURL(inputBlob);
+      });
+    }
+    
+    async function copyTextToClipboard(text) {
+      return await navigator.clipboard.writeText(text).then(function() {
+        console.log('Async: Copying to clipboard was successful!');
+      });
+    }
+
+    let previouslyUploadedFiles = [];
+    let previouslyUploadedFilesLoadPromise = (async function() {
+      if(localStorage.previouslyUploadedFiles) { await kv.misc.set("previouslyUploadedFiles", JSON.parse(localStorage.previouslyUploadedFiles)); localStorage.previouslyUploadedFiles = ""; } // backwards-compat
+      
+      previouslyUploadedFiles = await kv.misc.get("previouslyUploadedFiles") || [];
+    })();
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await previouslyUploadedFilesLoadPromise;
+      let htmlArr = [];
+      for(let obj of previouslyUploadedFiles) {
+        htmlArr.push(`<li style="margin-top:0.5rem;">${generateListItemHtml(obj)}</li>`);
+      }
+      fileListEl.innerHTML = htmlArr.reverse().join("");
+      if(previouslyUploadedFiles.length > 0) {
+        clearFileListButtonCtn.style.display = "";
+        displayFormattedFileListButtonCtn.style.display = "";
+      }
+    });
+
+    async function deleteButtonHandler(deleteBtnEl) {
+      if(!confirm("Are you sure you want to delete this file? Files can be deleted within 3 days of being uploaded.")) {
+        return;
+      }
+      deleteBtnEl.disabled = true;
+      deleteBtnEl.textContent = "deleting...";
+      let fileId = deleteBtnEl.dataset.fileId;
+      let deletionKey = deleteBtnEl.dataset.deletionKey;
+      if(!fileId || !deletionKey) {
+        console.error("fileId or deletionKey not found");
+        return;
+      }
+      let result = await fetch(`/api/delete?fileId=${fileId}&deletionKey=${deletionKey}&__cacheBust=${Math.random()}`).then(r => r.json()).catch(e => (console.error(e), false));
+      if(result.success) {
+        previouslyUploadedFiles.find(f => f.fileId === fileId).deleted = true;
+        await kv.misc.set("previouslyUploadedFiles", previouslyUploadedFiles);
+        deleteBtnEl.textContent = "deleted.";
+      } else {
+        if(result.status.includes("expire")) {
+          alert("The deletion key for this file has expired. Files can only be deleted within 3 days of their upload.");
+        } else {
+          alert("Failed to delete file: "+result.status);
+          deleteBtnEl.disabled = false;
+          deleteBtnEl.textContent = "delete";
+          console.error("Failed to delete file:", result);
+        }
+      }
+    }
+
+    async function clearFileList() {
+      if(confirm("This will clear your upload history log. It will 𝗻𝗼𝘁 delete the files you've uploaded. Continue?")) {
+        previouslyUploadedFiles = [];
+        await kv.misc.set("previouslyUploadedFiles", previouslyUploadedFiles);
+        fileListEl.innerHTML = "";
+        clearFileListButtonCtn.style.display = "none";
+        displayFormattedFileListButtonCtn.style.display = "none";
+      }
+    }
+
+    function sanitizeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function createLinkHoverPreview(el) {
+      let div = document.createElement("div");
+      div.className = "link-hover-preview";
+      div.style.cssText = "position:absolute; bottom:1rem;  pointer-events:none; width:100%; left:0; right:0; text-align:center;";
+      div.innerHTML = `<img style="max-height:200px;" src="${el.href}">`;
+      el.append(div);
+    }
+
+    function generateListItemHtml(obj) {
+      let sizeString;
+      if(obj.size < 1000) {
+        sizeString = obj.size+" B";
+      } else if(obj.size < 1000000) {
+        sizeString = (obj.size/1000).toFixed(1)+" KB";
+      } else {
+        sizeString = (obj.size/1000000).toFixed(1)+" MB";
+      }
+      let nameSanitized = null;
+      if(obj.name.length > 30) {
+        nameSanitized = sanitizeHtml(obj.name.slice(0, 10))+`<span class="filename-ellipsis" style="font-size:0px; overflow:hidden; color:rgba(0,0,0,0);">${sanitizeHtml(obj.name.slice(10, -15))}</span>`+sanitizeHtml(obj.name.slice(-15));
+      } else {
+        nameSanitized = sanitizeHtml(obj.name);
+      }
+      obj.url = obj.url.replace("//user-uploads.perchance.org/", "//user.uploads.dev/");
+      return `<span title="${sanitizeHtml(obj.name)}" style="word-break:break-all;">${nameSanitized}</span> → ${obj.expires ? `<span title="An expiry time was set on this upload.">⏲</span> ` : ""}<a style="word-break:break-all; position:relative;" onmouseenter="if(/.(jpg|jpeg|webp|webm|png|gif)$/.test(this.href)) { createLinkHoverPreview(this); }" onmouseleave="let el = this.querySelector('.link-hover-preview'); if(el) el.remove();" font-size:80%;" href="${obj.url}" target="_blank">${obj.url.replace(/^https:\/\//, "")}</a> (${sizeString}) <button ${obj.deleted ? "disabled" : ""} style="margin-left:1rem; ${obj.deleted ? "" : "cursor:pointer;"}" data-url="${obj.url}" onmouseenter="window.focus()" onclick="copyTextToClipboard(this.dataset.url).then(_ => { this.innerHTML='✅ copied'; setTimeout(() => this.innerHTML='📋 copy url', 2000) })">📋 copy url</button> <button ${obj.deleted || obj.fileAlreadyExisted || (obj.uploadTime && Date.now()-obj.uploadTime > 1000*60*60*24*3) ? "disabled" : ""} style="margin-left:1rem; ${obj.deleted || obj.fileAlreadyExisted || (obj.uploadTime && Date.now()-obj.uploadTime > 1000*60*60*24*3) ? "" : "cursor:pointer;"};" data-file-id="${obj.fileId}" data-deletion-key="${obj.deletionKey}" onclick="deleteButtonHandler(this)">❌ delete</button>`;
+    }
+
+
+    async function handleFiles(files) {
+      if(!window.kv) window.kv = await window.kvInitPromise;
+
+      try { window.focus(); } catch(e) { console.error(e); }
+
+      let expires;
+      if(expiresSelectEl.value) {
+        expires = Date.now() + Number(expiresSelectEl.value);
+        if(!confirm("Reminder: Since you've set an expiry time, the file may be deleted after that time. Continue?")) {
+          return;
+        }
+      }
+
+      for (let i = 0; i < files.length; i++) {
+        let file = files[i];
+        let listItem = document.createElement('li');
+        listItem.style.cssText = "margin-top:0.5rem;";
+        listItem.innerHTML = `<span style="word-break:break-all;">${file.name.replace(/</g, "&lt;")}</span> (<span class="loadingSpinner"></span> uploading...)`;
+        fileListEl.prepend(listItem);
+
+        let progressCallback = (percent) => {
+          listItem.innerHTML = `<span style="word-break:break-all;">${file.name.replace(/</g, "&lt;")}</span> (<span class="loadingSpinner"></span> uploading: ${percent}%)`;
+        };
+
+        // note: file.url is either a normal url (if the user pasted a URL) or a data url
+        let result = await uploadFileByUrl({url:file.url, name:file.name, expires, progressCallback});
+
+        if(!result.error) {
+          let obj = {url:result.url, name:file.name, expires, size:result.size, fileId:result.fileId, deletionKey:result.deletionKey, fileAlreadyExisted:result.fileAlreadyExisted, fileExtension:result.fileExtension, deleted:false, uploadTime:Date.now()};
+          listItem.innerHTML = generateListItemHtml(obj);
+          previouslyUploadedFiles.push(obj);
+          try {
+            await kv.misc.set("previouslyUploadedFiles", previouslyUploadedFiles);
+          } catch(e) { console.log(e); }
+          clearFileListButtonCtn.style.display = "";
+          displayFormattedFileListButtonCtn.style.display = "";
+        } else {
+          if(file.fallback && !["over_daily_allowance", "anti_bot_verification_failed"].includes(result.error)) {
+            // pasted <img> whose URL the server couldn't fetch: retry with the clipboard bitmap
+            console.warn(`Upload from ${file.url} failed (${result.error}) - retrying with the pasted image data`);
+            files[i] = file.fallback;
+            listItem.remove();
+            i--;
+            continue;
+          }
+          if(result.error === "file_too_big") {
+            if(file.type.toLowerCase() === "image/png") {
+              let doConversion = confirm(`The '${file.name}' file is too big. Would you like to convert it to the WebP format (which is more efficient, and also supports transparency) and try again?`);
+              if(doConversion) {
+                let inputBlob = await fetch(file.url).then(r => r.blob());
+                let blob = await changeImageBlobType(inputBlob, "image/webp");
+                files[i] = {name:file.name.replace(/\.png$/, ".webp"), url:await blobToDataUrl(blob), type:"image/webp"};
+                
+                listItem.remove();
+                
+                i--;
+                continue;
+              }
+            }
+            listItem.textContent = `${file.name} (⚠️ failed: ${result.message || result.error.replace(/_/g, " ")})`;
+          } else if(result.error === "over_daily_allowance") {
+            listItem.textContent = `${file.name} (⚠️ failed: ${result.error.replace(/_/g, " ")})`;
+            alert(`You have exceeded your daily allowance for uploads. Please try again tomorrow${result.cause === "vpn" ? " or 𝗱𝗶𝘀𝗮𝗯𝗹𝗲 𝘆𝗼𝘂𝗿 𝗩𝗣𝗡 for a higher quota" : ""}.`);
+            return;
+          } else if(FINAL_UPLOAD_STATUSES.includes(result.error)) {
+            // (a refusal that retrying won't change: the server's short message says why)
+            listItem.textContent = `${file.name} (⚠️ failed: ${result.message || result.error.replace(/_/g, " ")})`;
+          } else {
+            listItem.textContent = `${file.name} (⚠️ failed: ${result.message || result.error.replace(/_/g, " ") + " - please try again"})`;
+          }
+        }
+      }
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, _) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function textToSha256Hex(text) {
+      const msgUint8 = new TextEncoder().encode(text);                          
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);          
+      const hashArray = Array.from(new Uint8Array(hashBuffer));                    
+      const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+      return hashHex;
+    }
+
+    // A random id for this browser, kept in localStorage and sent with uploads ("" if storage is unavailable).
+    function getUploadClientId() {
+      try {
+        let id = localStorage.uploadClientId;
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id || "")) {
+          id = window.crypto?.randomUUID?.();
+          if(!id) {
+            const b = crypto.getRandomValues(new Uint8Array(16));
+            b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80; // uuid v4 bits
+            const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+            id = h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+          }
+          localStorage.uploadClientId = id;
+        }
+        return id;
+      } catch(e) {
+        return "";
+      }
+    }
+
+    // /api/upload statuses that end the upload (retrying won't change them).
+    const FINAL_UPLOAD_STATUSES = ["success", "file_too_big", "over_daily_allowance", "disallowed_content", "invalid_filetype", "invalid_file_extension", "file_too_complex"];
+
+    // Uploads are sent in pieces sized from the speed of the last ones, so that each request's body arrives in about
+    // UPLOAD_PIECE_TARGET_MS however slow the connection (and however many uploads share it). A request that fails
+    // after a while shows the speed was lower than that: the next piece is sized from it (at most half the size).
+    const UPLOAD_PIECE_TARGET_MS = 30*1000;
+    const UPLOAD_PIECE_MIN = 128*1024, UPLOAD_PIECE_FIRST = 1024*1024, UPLOAD_PIECE_MAX = 20*1024*1024;
+    const UPLOAD_SINGLE_REQUEST_MAX = 5*1024*1024; // (bigger uploads always go in pieces)
+    let uploadBytesPerMs = null; // this page's upload speed, from its latest requests
+    const uploadPieceSize = (bytes) => Math.round(Math.min(UPLOAD_PIECE_MAX, Math.max(UPLOAD_PIECE_MIN, bytes)));
+    // A request of `sent` bytes that failed after `ms`: the next piece's size (null: failed too fast to tell anything,
+    // e.g. offline for a moment), and the page's speed estimate lowered to match it.
+    function pieceSizeAfterFailure(sent, ms) {
+      if(ms < 5000) return null;
+      let size = uploadPieceSize(Math.min(sent / 2, sent * UPLOAD_PIECE_TARGET_MS / ms));
+      uploadBytesPerMs = Math.min(uploadBytesPerMs ?? Infinity, size / UPLOAD_PIECE_TARGET_MS);
+      return size;
+    }
+
+    // In-flight upload state, reported to the parent on {type:"diagnostics"} so a parent-side
+    // timeout can say WHERE an upload was stuck (verification vs. which /api/upload attempt).
+    window.uploadDiag = { seq: 0, inflight: new Map(), recent: [] };
+    async function uploadFileByUrl(opts={}) {
+      let id = ++window.uploadDiag.seq;
+      let d = { id, parentRequestId: opts.parentRequestId || null, startedAt: Date.now(), bytes: (opts.url || "").length, phase: "start", attempt: 0, lastStatus: null, verifyFailure: null };
+      window.uploadDiag.inflight.set(id, d);
+      try {
+        let r = await uploadFileByUrlInner(opts, d);
+        if(r && /^anti_bot/.test(r.error || "")) d.verifyFailure = r.error;
+        d.lastStatus = r && r.error ? r.error : "success";
+        return r;
+      } finally {
+        d.phase = "done"; d.ms = Date.now() - d.startedAt;
+        window.uploadDiag.inflight.delete(id);
+        window.uploadDiag.recent.push(d); if(window.uploadDiag.recent.length > 200) window.uploadDiag.recent.shift(); // > a full 32-worker save + background passes, so a timed-out request is still findable
+      }
+    }
+    async function uploadFileByUrlInner({url, name, expires, progressCallback, generatorName}={}, d={}) {
+      if(!url.startsWith("data:") && !url.startsWith("https:") && !url.startsWith("http:")) return {url:null, size:null, error:"invalid_url_type"};
+      // CAUTION: this function is also used in the 'message' handler for perchance.org/upload-plugin so make sure you don't make breaking changes without corresponding changes to that plugin
+
+      // TODO: implement progressCallback when "Send ReadableStream in request body" is implemented in firefox and safari: https://developer.mozilla.org/en-US/docs/Web/API/Request
+
+      let verified = false;
+
+      d.phase = "verify";
+      for(let i = 0; i < 2; i++) {
+        if(await verifyUser()) {
+          verified = true;
+          break;
+        }
+      }
+      d.phase = "upload";
+      if(!verified) return {url:null, size:null, error:window.lastVerifyFailure === "anti_bot_script_blocked" ? "anti_bot_script_blocked" : "anti_bot_verification_failed"};
+      
+      let result;
+      let invalidUserCount = 0;
+      let singleRequestFailed = false;
+      for(let i = 0; i < 4; i++) { // four attempts
+        d.attempt = i + 1;
+        
+        let perchanceEmail = window.urlHashData.email || "false";
+        if(invalidUserCount >= 2) perchanceEmail = "false";
+        
+        let perchanceSessionTokenAndEmailHash = await textToSha256Hex(window.urlHashData.sessionToken+window.urlHashData.email);
+
+        let didUploadInChunks = false;
+        let chunkedUploadId = Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+        // (in one request if it's small enough for this connection: else, or after a failed try, in pieces)
+        let slowForOneRequest = uploadBytesPerMs !== null && url.length / uploadBytesPerMs > UPLOAD_PIECE_TARGET_MS;
+        if(url.length > UPLOAD_SINGLE_REQUEST_MAX || singleRequestFailed || slowForOneRequest) {
+          didUploadInChunks = true;
+          let urlRemaining = url;
+          let fails = 0; // in a row
+          let chunkIndex = 0;
+          let pieceSize = uploadBytesPerMs === null ? UPLOAD_PIECE_FIRST : uploadPieceSize(uploadBytesPerMs * UPLOAD_PIECE_TARGET_MS);
+          while(urlRemaining.length > 0) {
+            let urlChunk = urlRemaining.slice(0, pieceSize);
+            let isFinalChunk = urlRemaining.length > urlChunk.length ? "false" : "true";
+            let pieceStartedAt = Date.now();
+            let chunkResult = await fetch(`/api/uploadChunk?chunkedUploadId=${chunkedUploadId}&chunkIndex=${chunkIndex}&isFinalChunk=${isFinalChunk}&antiBotKey=${localStorage.antiBotKey}&perchanceEmail=${perchanceEmail}&perchanceSessionTokenAndEmailHash=${perchanceSessionTokenAndEmailHash}&generatorName=${generatorName || ""}&__cacheBust=${Math.random()}`, {
+              method: "POST",
+              body: urlChunk,
+              signal: window.AbortSignal?.timeout?.(5*60000),
+            }).then(r => r.json()).catch(e => ({status: "network_failure"}));
+            let pieceMs = Math.max(1, Date.now() - pieceStartedAt);
+            if(chunkResult.success) {
+              // (a quick piece's time is mostly the round trip: it may only raise the estimate)
+              let speed = urlChunk.length / pieceMs;
+              uploadBytesPerMs = pieceMs < 3000 ? Math.max(uploadBytesPerMs ?? 0, speed) : speed;
+              pieceSize = uploadPieceSize(Math.min(pieceSize*4, uploadBytesPerMs * UPLOAD_PIECE_TARGET_MS));
+              urlRemaining = urlRemaining.slice(urlChunk.length);
+              chunkIndex++;
+              fails = 0;
+              await window.hiddenSafeWait(500);
+            } else {
+              // mirror the non-chunked path: an expired anti-bot key is re-verifiable in place
+              if(chunkResult.status === "anti_bot_verification_needed") await verifyUser().catch(console.error);
+              if(chunkResult.status === "network_failure") pieceSize = pieceSizeAfterFailure(urlChunk.length, pieceMs) ?? pieceSize;
+              await window.hiddenSafeWait(5*1000);
+              fails++;
+              if(fails >= 5) {
+                console.error("Failed to upload chunked file.");
+                return {url:null, size:null, error:"network_failure"};
+              }
+            }
+          }
+        }
+
+        let statusCode = null;
+        let requestStartedAt = Date.now();
+        result = await fetch(`/api/upload?filename=${encodeURIComponent(name)}&expires=${expires || ""}&antiBotKey=${localStorage.antiBotKey}&perchanceEmail=${perchanceEmail}&perchanceSessionTokenAndEmailHash=${perchanceSessionTokenAndEmailHash}&generatorName=${generatorName || ""}&clientId=${getUploadClientId()}${didUploadInChunks ? `&chunkedLength=${url.length}` : ""}&__cacheBust=${Math.random()}`, {
+          method: "POST",
+          body: didUploadInChunks ? `CHUNKED_UPLOAD_ID:${chunkedUploadId}` : url,
+          signal: url.length < 1024*1024 ? window.AbortSignal?.timeout?.(60000) : undefined,
+        }).then(r => {
+          statusCode = r.status;
+          return r.json();
+        }).catch(e => {
+          console.error(e);
+          if(statusCode === 413) {
+            return {status: "file_too_big"};
+          } else {
+            return {status: "network_failure"};
+          }
+        });
+        d.lastStatus = String(result.status) + (statusCode ? "/" + statusCode : "");
+        if(!didUploadInChunks && result.status === "network_failure") {
+          singleRequestFailed = true;
+          pieceSizeAfterFailure(url.length, Date.now() - requestStartedAt);
+        }
+        if(result.status === "invalid_user") {
+          invalidUserCount++;
+          console.error("Invalid user?"); // TODO: this may indicate that the user wasn't logged out properly? i.e. still has session token and stuff in localStorage?
+        }
+        if(FINAL_UPLOAD_STATUSES.includes(result.status)) break;
+        if(result.status === "anti_bot_verification_needed") {
+          await verifyUser().catch(console.error);
+        }
+        // (no wait after the last attempt; the server's retryAfterMs, if longer, up to a minute)
+        if(i < 3) await window.hiddenSafeWait(Math.max((i+1)*2*1000, Math.min(Number(result.retryAfterMs) || 0, 60*1000)));
+      }
+
+      if(result.status === "success") {
+        console.debug("upload success:", result);
+        return {...result, error:null};
+      } else {
+        console.error("failed to upload:", result);
+        return {url:null, size:null, error:result.status, message:result.message, cause:result.cause};
+      }
+    }
+  </script>
+
+  <script>
+    // Server-plugin job tickets: {command:"createTicket", kind, bytes, generatorName, expires?, requestId}
+    // from the parent -> {type:"createTicketResponse", requestId, result:{ticket, expiresAt, error, message, cause}}.
+    // kind "upload": lets the generator's server script upload one file of at most `bytes` bytes (expires: the
+    // file's expiry, a ms timestamp; omitted for a permanent file), counted against this browser's normal upload
+    // allowance. kind "editableSet": pays for one write of up to `bytes` bytes to one of the generator's own
+    // server-written editable files. Either must be used within 2 minutes.
+    async function createUploadTicket({kind, bytes, generatorName, expires, parentOrigin}) {
+      let verified = false;
+      for(let i = 0; i < 2; i++) {
+        if(await verifyUser()) {
+          verified = true;
+          break;
+        }
+      }
+      if(!verified) return {ticket:null, expiresAt:null, error:window.lastVerifyFailure === "anti_bot_script_blocked" ? "anti_bot_script_blocked" : "anti_bot_verification_failed"};
+
+      let result = {status:"network_failure"};
+      let invalidUserCount = 0;
+      let reverified = false;
+      for(let i = 0; i < 4; i++) {
+        let perchanceEmail = window.urlHashData.email || "false";
+        if(invalidUserCount >= 2 || kind === "editableSet") perchanceEmail = "false";
+        let perchanceSessionTokenAndEmailHash = await textToSha256Hex(window.urlHashData.sessionToken+window.urlHashData.email);
+        let sentKey = localStorage.antiBotKey;
+        result = await fetch("/api/createTicket", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({kind, bytes, generatorName, expires:expires ?? null, parentOrigin, antiBotKey:sentKey, perchanceEmail, perchanceSessionTokenAndEmailHash, clientId:getUploadClientId()}),
+          signal: window.AbortSignal?.timeout?.(60000),
+        }).then(r => r.json()).catch(e => (console.error(e), {status:"network_failure"}));
+        if(result.status === "success") break;
+        if(result.status === "invalid_user") invalidUserCount++;
+        else if(result.status === "anti_bot_verification_needed") {
+          // at most one fresh verification per ticket
+          if(i === 3 || reverified || !(await verifyUser({refusedKey:sentKey}).catch(e => (console.error(e), false)))) break;
+          reverified = true;
+          continue;
+        }
+        else if(!["network_failure", "temporary_failure", "server_error"].includes(result.status)) break;
+        await window.hiddenSafeWait((i+1)*2*1000);
+      }
+      if(result.status === "success") return {ticket:result.ticket, expiresAt:result.expiresAt, error:null};
+      return {ticket:null, expiresAt:null, error:result.status, message:result.message, cause:result.cause};
+    }
+  </script>
+
+  <script>
+    let requestsInLast3Mins = 0;
+    setInterval(() => requestsInLast3Mins=0, 1000*60*3)
+    const editableSetQueues = new Map();
+
+    function generateEditableEditKey() {
+      let bytes = crypto.getRandomValues(new Uint8Array(32));
+      let binary = "";
+      for(let byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+    }
+
+    function postEditableSetResponse(item, result) {
+      item.source.postMessage({type:"editableSetResponse", requestId:item.requestId, result}, item.origin);
+    }
+
+    async function sendEditableSetRequest(item) {
+      let verified = false;
+      for(let i = 0; i < 2; i++) {
+        if(await verifyUser()) {
+          verified = true;
+          break;
+        }
+      }
+      if(!verified) return {status:"anti_bot_verification_failed", success:false};
+
+      if(!item.editKey) {
+        item.editKey = generateEditableEditKey();
+        item.createOnly = true;
+      }
+
+      let lastResult = {status:"network_failure", success:false};
+      let reverified = false;
+      for(let attempt = 0; attempt < 4; attempt++) {
+        let responseStatus = null;
+        let sentKey = localStorage.antiBotKey;
+        lastResult = await fetch("/api/editableSet", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({
+            requestId: item.requestId,
+            generatorName: item.generatorName,
+            parentOrigin: item.origin,
+            name: item.name,
+            data: item.data,
+            editKey: item.editKey,
+            createOnly: item.createOnly,
+            antiBotKey: sentKey,
+          }),
+          signal: window.AbortSignal?.timeout?.(60000),
+        }).then(async response => {
+          responseStatus = response.status;
+          return await response.json();
+        }).catch(error => {
+          console.error(error);
+          return {status:responseStatus === 413 ? "file_too_big" : "network_failure", success:false};
+        });
+
+        if(lastResult.status === "anti_bot_verification_needed") {
+          // at most one fresh verification per write
+          if(attempt === 3 || reverified || !(await verifyUser({refusedKey:sentKey}).catch(e => (console.error(e), false)))) break;
+          reverified = true;
+          continue;
+        }
+        let retryable = lastResult.status === "network_failure" || lastResult.status === "temporary_failure";
+        if(!retryable || attempt === 3) break;
+        let retryAfterMs = Math.max(Number(lastResult.retryAfterMs) || 0, (attempt+1)*1000);
+        await window.hiddenSafeWait(retryAfterMs);
+      }
+
+      if(lastResult.success && lastResult.created && item.createOnly) {
+        lastResult.editKey = item.editKey;
+      }
+      return lastResult;
+    }
+
+    async function processEditableSetQueue(queueKey, queue) {
+      if(queue.processing) return;
+      queue.processing = true;
+      try {
+        while(queue.pending) {
+          let waitMs = Math.max(0, queue.notBefore - Date.now());
+          if(waitMs > 0) await window.hiddenSafeWait(waitMs);
+          if(!queue.pending) break;
+
+          let item = queue.pending;
+          queue.pending = null;
+          let result = await sendEditableSetRequest(item);
+          if(result.status === "edit_rate_limited" || result.status === "another_upload_in_progress") {
+            if(queue.pending) {
+              postEditableSetResponse(item, {status:"success", success:true, superseded:true});
+            } else {
+              queue.pending = item;
+            }
+            queue.notBefore = Date.now() + Math.max(100, Number(result.retryAfterMs) || 500);
+            continue;
+          }
+          postEditableSetResponse(item, result);
+          queue.notBefore = 0;
+        }
+      } finally {
+        queue.processing = false;
+        if(queue.pending) {
+          processEditableSetQueue(queueKey, queue);
+        } else {
+          editableSetQueues.delete(queueKey);
+        }
+      }
+    }
+
+    function enqueueEditableSet(item) {
+      let queueKey = `${item.origin}\n${item.generatorName}\n${item.name}`;
+      let queue = editableSetQueues.get(queueKey);
+      if(!queue) {
+        queue = {pending:null, processing:false, notBefore:0};
+        editableSetQueues.set(queueKey, queue);
+      }
+      if(queue.pending) {
+        postEditableSetResponse(queue.pending, {status:"success", success:true, superseded:true});
+      }
+      queue.pending = item;
+      processEditableSetQueue(queueKey, queue);
+    }
+
+    window.addEventListener('message', async (event) => {
+      if(event.source !== window.parent) return;
+      // subdomains (generator output iframes hosting upload-plugin) AND the top-level perchance.org
+      // page itself (the editor's srcFiles.js / aiAgentClient.js create their own embed iframe with
+      // login credentials in the hash, so generator-save uploads count against the user's normal
+      // account quota instead of the small anon allowance):
+      if(!event.origin.endsWith(".perchance.org") && event.origin !== "https://perchance.org") return;
+
+      if(event.data.type === "init") {
+        window.parent.postMessage({type:"uploadEmbedIsReady"}, event.origin);
+        return;
+      }
+      if(event.data.type === "diagnostics") {
+        let now = Date.now();
+        let row = x => x ? ({ phase: x.phase, attempt: x.attempt, lastStatus: x.lastStatus, ageMs: now - x.startedAt, ms: x.ms, bytes: x.bytes }) : null;
+        let all = [...window.uploadDiag.inflight.values(), ...window.uploadDiag.recent];
+        let mine = event.data.forRequestId ? all.find(x => x.parentRequestId === event.data.forRequestId) : null;
+        let phases = {}; for(let x of window.uploadDiag.inflight.values()) phases[x.phase] = (phases[x.phase] || 0) + 1;
+        window.parent.postMessage({type:"diagnosticsResponse", requestId: event.data.requestId, diag: {
+          verifying: !!window.currentlyVerifyingUserPromise,
+          turnstileLoaded: !!window.turnstile,
+          lastVerifyFailure: window.lastVerifyFailure || null,
+          hasAntiBotKey: (() => { try { return !!localStorage.antiBotKey; } catch(e) { return "err"; } })(),
+          loggedIn: !!window.urlHashData.email,
+          request: row(mine), // the parent's timed-out request specifically (null if this embed never received it)
+          phases, // aggregate over all in-flight uploads (background pre-uploads included)
+        }}, event.origin);
+        return;
+      }
+      if(event.data.type === "preVerify") {
+        // The perchance editor pre-warms this embed at edit-mode entry so the anti-bot
+        // verification (real Turnstile can take several seconds) happens long before the
+        // user hits save, instead of stalling the save's first upload. Explicit message
+        // rather than verify-on-boot: generator pages embed this page too, and their
+        // VISITORS must not all run Turnstile. Response is informational (fire-and-forget
+        // callers just skip listening).
+        verifyUser().then(ok => {
+          window.parent.postMessage({type:"preVerifyResult", verified:!!ok}, event.origin);
+        }).catch(e => console.error("preVerify failed:", e));
+        return;
+      }
+      if(event.data.type === "anonUploadRequest") {
+        let requestId = event.data.requestId;
+        let generatorName = event.data.generatorName;
+
+        if(requestsInLast3Mins > 500) { // generous: a generator save can upload a whole /src tree through here in one burst
+          window.parent.postMessage({type:"anonUploadResponse", requestId, result:{url:null, size:null, error:"too_many_requests"}}, event.origin);
+        } else {
+          requestsInLast3Mins++;
+          let dataUrl = event.data.dataUrl;
+          if(typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+            window.parent.postMessage({type:"anonUploadResponse", requestId, result:{url:null, size:null, error:"invalid_data_type"}}, event.origin);
+            return;
+          }
+          let expires = event.data.expires;
+          if(expires !== undefined) {
+            if(typeof expires !== "number" || isNaN(expires) || expires < Date.now()) {
+              window.parent.postMessage({type:"anonUploadResponse", requestId, result:{url:null, size:null, error:"invalid_expiry"}}, event.origin);
+              return;
+            }
+          }
+
+          // let blob = new Blob([data], { type: "text/plain" });
+          // let url = URL.createObjectURL(blob);
+          // let url = `data:text/plain;charset=utf-8,${encodeURIComponent(data)}`;
+          let name = "file";
+          if(dataUrl.startsWith("data:text/plain")) {
+            name = "file.txt";
+          }
+          if(dataUrl.startsWith("data:application/javascript")) {
+            name = "file.js";
+          }
+          let result = await uploadFileByUrl({url:dataUrl, expires, name, generatorName, parentRequestId:requestId}).catch(e => { console.error(e); return {result:null, size:null, error:"unknown_error"}; });
+          // URL.revokeObjectURL(url);
+          window.parent.postMessage({type:"anonUploadResponse", requestId, result:{url:result.url, size:result.size, error:result.error, message:result.message, deletionUrl:`https://upload.perchance.org/api/delete?fileId=${result.fileId}&deletionKey=${result.deletionKey}&__cacheBust=${Math.random()}`}}, event.origin);
+        }
+        return;
+      }
+      if(event.data.command === "createTicket") {
+        let requestId = event.data.requestId;
+        let reply = result => window.parent.postMessage({type:"createTicketResponse", requestId, result}, event.origin);
+        if(requestsInLast3Mins > 500) {
+          reply({ticket:null, expiresAt:null, error:"too_many_requests"});
+          return;
+        }
+        requestsInLast3Mins++;
+        if(event.data.kind !== "upload" && event.data.kind !== "editableSet") {
+          reply({ticket:null, expiresAt:null, error:"invalid_kind"});
+          return;
+        }
+        if(!Number.isSafeInteger(event.data.bytes) || event.data.bytes < 1) {
+          reply({ticket:null, expiresAt:null, error:"invalid_bytes"});
+          return;
+        }
+        if(typeof event.data.generatorName !== "string") {
+          reply({ticket:null, expiresAt:null, error:"invalid_generator_name"});
+          return;
+        }
+        if(event.data.expires != null && !Number.isFinite(event.data.expires)) {
+          reply({ticket:null, expiresAt:null, error:"invalid_expiry"});
+          return;
+        }
+        let result = await createUploadTicket({kind:event.data.kind, bytes:event.data.bytes, generatorName:event.data.generatorName, expires:event.data.expires ?? null, parentOrigin:event.origin}).catch(e => { console.error(e); return {ticket:null, expiresAt:null, error:"unknown_error"}; });
+        reply(result);
+        return;
+      }
+      if(event.data.type === "editableSetRequest") {
+        let requestId = event.data.requestId;
+        if(!/^https:\/\/[0-9a-f]{32}\.perchance\.org$/.test(event.origin)) {
+          postEditableSetResponse({source:window.parent, origin:event.origin, requestId}, {status:"editable_requires_saved_generator", success:false});
+          return;
+        }
+        if(requestsInLast3Mins > 180) {
+          postEditableSetResponse({source:window.parent, origin:event.origin, requestId}, {status:"too_many_requests", success:false});
+          return;
+        }
+        requestsInLast3Mins++;
+        if(typeof event.data.generatorName !== "string" || typeof event.data.name !== "string" || typeof event.data.data !== "string") {
+          postEditableSetResponse({source:window.parent, origin:event.origin, requestId}, {status:"invalid_request", success:false});
+          return;
+        }
+        if(event.data.editKey !== undefined && typeof event.data.editKey !== "string") {
+          postEditableSetResponse({source:window.parent, origin:event.origin, requestId}, {status:"invalid_edit_key", success:false});
+          return;
+        }
+        enqueueEditableSet({
+          source: window.parent,
+          origin: event.origin,
+          requestId,
+          generatorName: event.data.generatorName,
+          name: event.data.name,
+          data: event.data.data,
+          editKey: event.data.editKey || "",
+          createOnly: event.data.editKey === undefined,
+        });
+        return;
+      }
+    });
+  </script>
+  
+  <script>
+    let colorScheme;
+    try {
+      colorScheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? "dark" : "light";
+      if(window.urlHashData.forceColorScheme !== undefined) {
+        colorScheme = window.urlHashData.forceColorScheme;
+      }
+      if(colorScheme === "dark") {
+        document.body.style.colorScheme = "dark";
+        document.body.style.color = "#d8d4cf";
+        document.body.style.backgroundColor = "#151515";
+        document.documentElement.style.setProperty('--box-color', '#232323');
+        document.documentElement.style.setProperty('--border-color', '#323232');
+        // document.documentElement.style.setProperty('--box-color-hover', '#141414');
+      } else {
+        document.body.style.colorScheme = "light";
+        document.body.style.color = "black";
+        document.body.style.backgroundColor = "white";
+        document.documentElement.style.setProperty('--box-color', '#dedede');
+        document.documentElement.style.setProperty('--border-color', '#aaaaaa');
+        // document.documentElement.style.setProperty('--box-color-hover', '#ececec');
+      }
+    } catch(e) {
+      console.error("Problem with new dark mode stuff:", e);
+    }
+  </script>
+
+  <script>
+    localStorage.mostRecentOutputListPattern = localStorage.mostRecentOutputListPattern || "${name}.${extension} = ${url}";
+    async function displayFormattedFileList() {
+      let uploadedFiles = await kv.misc.get("previouslyUploadedFiles");
+      let ctnEl = document.createElement("div");
+      ctnEl.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.7); display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:1000;";
+      ctnEl.onmousedown = function(e) {
+        // close on click *outside* of textarea:
+        if(e.target === ctnEl) {
+          ctnEl.remove();
+        }
+      };
+      let textareaEl = document.createElement("textarea");
+      textareaEl.style.cssText = "width:min(90vw, 800px); height:min(90vh, 800px); white-space:pre; overflow-x:auto;";
+      ctnEl.appendChild(textareaEl);
+      document.body.appendChild(ctnEl);
+      // window.currentOutputListPatternTextarea = textareaEl;
+
+      let formatEl = document.createElement("div");
+      formatEl.style.cssText = "display:flex; gap:0.25rem; width:min(80vw, 800px); margin-top:0.25rem;";
+      formatEl.innerHTML = `
+        <button class="formatInputButton" style="cursor:pointer;">ℹ️ info</button><input class="formatPattern" style="flex-grow:1;"><button style="cursor:pointer;" class="updateData">⬆️ update</button>
+      `;
+      let updateDataButton = formatEl.querySelector("button.updateData");
+      let formatPatternInputEl = formatEl.querySelector("input.formatPattern");
+      formatPatternInputEl.value = localStorage.mostRecentOutputListPattern;
+
+      function updateListDisplay() {
+        localStorage.mostRecentOutputListPattern = formatPatternInputEl.value;
+        try {
+          textareaEl.value = uploadedFiles.map(o => ({time:o.uploadTime, name:o.name.split(".").slice(0, -1).join("."), extension:o.fileExtension, url:o.url, id:o.fileId, size:o.size})).map(eval(`(({time, name, extension, url, id, size}) => \`${formatPatternInputEl.value}\`)`)).join("\n");
+          updateDataButton.textContent = "✅ updated";
+        } catch(e) {
+          alert(`There is an error in your pattern: ${e.message}`);
+          localStorage.mostRecentOutputListPattern = "${name}.${extension} = ${url}";
+        }
+      }
+      formatPatternInputEl.addEventListener("keydown", function(e) {
+        if(e.key === "Enter") {
+          updateListDisplay();
+        } else {
+          updateDataButton.textContent = "⬆️ update";
+        }
+      });
+      updateDataButton.addEventListener("click", function() {
+        updateListDisplay();
+      });
+      formatEl.querySelector("button.formatInputButton").addEventListener("click", function() {
+        alert(`This allows you to choose the way your files are displayed by specifying a text pattern. You can use these variables in your patterns:\n\${url}\n\${name}\n\${extension}\n\${id}\n\${size}\n\${time}\n\nIf you mess up your pattern, you can delete it and refresh the page to get the default one back. Also, you can use JavaScript within the pattern like:\n\n\${url.replace("https://", "")}\n\${new Date(time).toLocaleString()}\netc.`);
+      });
+      ctnEl.appendChild(formatEl);
+
+      document.body.appendChild(ctnEl);
+      setTimeout(() => {
+        updateListDisplay();
+        updateDataButton.textContent = "⬆️ update"; // more intuitive to start with this label
+      }, 10);
+    }
+  </script>
+
+  <script>
+    window.currentlyVerifyingUserPromise = null;
+    window.onloadTurnstilePromise = new Promise(r => window.onloadTurnstileCallback = r);
+
+    // refusedKey: a key that a request just refused. It isn't accepted as "already verified", so a fresh
+    // verification runs, unless another one has replaced it in the meantime.
+    async function verifyUser({refusedKey = null} = {}) {
+      while(window.currentlyVerifyingUserPromise) {
+        let inFlight = window.currentlyVerifyingUserPromise;
+        if(!refusedKey || window.currentlyVerifyingUserIsForced) return inFlight;
+        await inFlight;
+        if(window.currentlyVerifyingUserPromise === inFlight) window.currentlyVerifyingUserPromise = null;
+      }
+      if(refusedKey && localStorage.antiBotKey && localStorage.antiBotKey !== refusedKey) return true;
+      let force = !!refusedKey;
+      window.currentlyVerifyingUserIsForced = force;
+
+      window.lastVerifyFailure = null;
+      window.currentlyVerifyingUserPromise = new Promise(async resolve => {
+        try {
+          // check if we're already verified:
+          if(localStorage.antiBotKey && !force) {
+            let result = await fetch(`https://upload.perchance.org/api/checkVerificationStatus?userKey=${encodeURIComponent(localStorage.antiBotKey)}&__cacheBust=${Math.random()}`, {signal:window.AbortSignal?.timeout?.(30000)}).then(r => r.json()).catch(e => ({status:"fetch_failure"}));
+            if(result.status === "verified") {
+              console.debug("Already verified.");
+              resolve(true);
+              window.currentlyVerifyingUserPromise = null;
+              return;
+            }
+          }
+
+          console.log("Doing turnstile verification...");
+
+          if(window.turnstile) {
+            window.onloadTurnstileCallback();
+          } else if(!document.querySelector('script[data-turnstile-script="true"]')) {
+            let scriptEl = document.createElement("script");
+            scriptEl.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback";
+            scriptEl.defer = true;
+            scriptEl.dataset.turnstileScript = "true";
+            // A BLOCKED script (ad/privacy blocker, filtering DNS, network policy) fires onerror and
+            // never calls onloadTurnstileCallback — without this, verifyUser() awaited forever and the
+            // singleton currentlyVerifyingUserPromise wedged EVERY later upload in this embed (the
+            // editor then reported a bare "upload timed out" after 240s, on every save).
+            window.turnstileScriptErrorPromise = new Promise(r => { scriptEl.onerror = () => r(false); });
+            document.head.appendChild(scriptEl);
+          }
+
+          // bounded: onerror covers outright blocks; ONE hidden-safe wait caps a stalled load
+          let scriptLoaded = await Promise.race([
+            window.onloadTurnstilePromise.then(() => true),
+            window.turnstileScriptErrorPromise || new Promise(() => {}),
+            window.hiddenSafeWait(60000).then(() => false),
+          ]);
+          if(!scriptLoaded || !window.turnstile) {
+            console.error("turnstile script failed to load (blocked by an extension/network, or stalled)");
+            window.lastVerifyFailure = "anti_bot_script_blocked";
+            window.turnstileScriptErrorPromise = null;
+            document.querySelector('script[data-turnstile-script="true"]')?.remove(); // next verifyUser() retries the load from scratch
+            resolve(false);
+            window.currentlyVerifyingUserPromise = null;
+            return;
+          }
+
+          let tokenPromise = new Promise(r => window.cloudflareTurnstileTokenResolver = r);
+
+          if(window.turnstileWidgetId) {
+            try { window.turnstile.remove(window.turnstileWidgetId); } catch(e) { console.log("turnstile.remove() failed:", e); }
+          }
+          document.querySelector("#cfTurnstileCtn").innerHTML = "";
+          window.turnstileWidgetId = window.turnstile.render("#cfTurnstileCtn", {
+            sitekey: "0x4AAAAAAAIXRUXRfqyYaEMy",
+            callback: window.cloudflareTurnstileTokenResolver,
+            "error-callback": (code) => { console.error("turnstile error:", code); window.cloudflareTurnstileTokenResolver(null); return true; },
+            "unsupported-callback": () => { console.error("turnstile: browser unsupported"); window.cloudflareTurnstileTokenResolver(null); },
+            execution: "execute",
+          });
+          window.turnstile.execute(window.turnstileWidgetId);
+
+          let waitLogInterval = setInterval(() => { console.log("Waiting for token..."); }, 1000);
+
+          // HARD CAP on the token wait (2026-08-24, bug report: "save blocked for tiny files").
+          // When Cloudflare escalates to an INTERACTIVE challenge, this embed usually sits in a
+          // display:none iframe where nobody can solve it — the token never arrives, and since
+          // currentlyVerifyingUserPromise is a singleton, one wedged widget used to poison EVERY
+          // later save attempt forever (surfaced to users as "upload timed out"). Resolving
+          // false here lets callers report anti_bot_verification_failed honestly, and the next
+          // verifyUser() call renders a fresh widget (the parent may have made us visible by
+          // then — see the interactive-rescue flow in perchance.org srcFiles.js).
+          // hiddenSafeWait, not setTimeout: hidden iframes throttle timers to ~1 wake/minute.
+          let token = await Promise.race([tokenPromise, window.hiddenSafeWait(55000).then(() => null)]);
+          clearInterval(waitLogInterval);
+          if(!token) {
+            console.error("turnstile token never arrived (interactive challenge in a hidden iframe, network block, or widget error)");
+            window.lastVerifyFailure = "anti_bot_verification_failed";
+            resolve(false);
+            window.currentlyVerifyingUserPromise = null;
+            return;
+          }
+          console.debug("✅ Received turnstile token:", token);
+
+          let result = await fetch(`https://upload.perchance.org/api/cloudflareTurnstileVerify?token=${encodeURIComponent(token)}&__cacheBust=${Math.random()}`, {signal:window.AbortSignal?.timeout?.(60000)}).then(r => r.json()).catch(e => ({status:"fetch_failure"}));
+          if(result.status === "success" || result.status === "already_verified") {
+            localStorage.antiBotKey = result.userKey;
+            console.log("Turnstile verification succeeded.");
+            resolve(true);
+          } else {
+            console.log("Turnstile verification failed.");
+            resolve(false);
+          }
+        } catch(e) {
+          console.error("Caught verification error of some kind:", e);
+          resolve(false);
+        }
+        window.currentlyVerifyingUserPromise = null;
+      });
+
+      return window.currentlyVerifyingUserPromise;
+    }
+  </script>
+
+  <div id="cfTurnstileCtn"><div><input type="hidden" name="cf-turnstile-response" id="cf-chl-widget-cp21w_response" value=""></div></div>
+  
+<script type="module" src="./vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;fc685cb0ca0145b3acbca350b7d29943&quot;,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+
+
+<div><template shadowrootmode="closed"><iframe src="https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/turnstile/f/av0/rch/cp21w/0x4AAAAAAAIXRUXRfqyYaEMy/auto/fbE/auto_expire/normal?lang=auto" allow="cross-origin-isolated; fullscreen; autoplay; keyboard-map; gamepad; xr-spatial-tracking" sandbox="allow-same-origin allow-scripts allow-popups" id="cf-chl-widget-cp21w" title="Widget containing a Cloudflare security challenge" tabindex="-1" aria-hidden="true" style="border-width: medium; border-style: none; border-color: currentcolor; border-image: none; overflow: hidden; width: 1px; height: 1px; position: fixed; visibility: visible; opacity: 0.01; left: 0px; top: 0px; pointer-events: none; z-index: -1;"></iframe></template></div></body></html>

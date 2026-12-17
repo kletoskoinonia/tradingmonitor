@@ -1,0 +1,524 @@
+<style>
+  html { color-scheme: light dark; }
+  body { text-align: left; margin: 0; }
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --card2:#f8fafc; --text:#0f172a; --muted:#64748b;
+    --line:#e2e8f0; --green:#059669; --green-bg:#ecfdf5; --red:#dc2626; --red-bg:#fef2f2;
+    --blue:#2563eb; --blue-bg:#dbeafe; --radius:10px;
+    --shadow:0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.04);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0c1118; --card:#151d29; --card2:#1a2434; --text:#e5edf7; --muted:#94a3b8; --line:#26334a;
+      --green:#34d399; --green-bg:#052e22; --red:#f87171; --red-bg:#2f1215; --blue:#60a5fa; --blue-bg:#172e57;
+      --shadow:0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25); }
+  }
+  * { box-sizing: border-box; }
+  .tt-app { max-width: 720px; margin: 0 auto; padding: 10px 10px 24px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); font-size: 13px; }
+  .tt-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+  .tt-head h1 { font-size: 1.15rem; margin: 0 0 2px; letter-spacing:-.02em; }
+  .tt-head p { margin:0; color:var(--muted); font-size:.78rem; line-height:1.3; }
+  button, select, input { font: inherit; }
+  .tt-btn { border:1px solid var(--line); background:var(--card); color:var(--text); padding:5px 10px; border-radius:999px; cursor:pointer; font-size:.76rem; font-weight:600; }
+  .tt-btn:hover { border-color: var(--muted); }
+  .tt-btn-primary { background: var(--blue); border-color: var(--blue); color:#fff; }
+  .tt-btn-primary:hover { filter:brightness(1.08); }
+  .tt-btn-danger { color: var(--red); }
+  .tt-btn-sm { padding:3px 7px; font-size:.7rem; }
+  .tt-kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:8px; }
+  @media (max-width: 480px){ .tt-kpis { grid-template-columns: 1fr; } }
+  .tt-kpi { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:8px 10px; box-shadow:var(--shadow); }
+  .tt-kpi-label { font-size:.64rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .tt-kpi-value { font-size:1.05rem; font-weight:800; letter-spacing:-.02em; line-height:1.2; }
+  .tt-kpi-sub { font-size:.69rem; color:var(--muted); margin-top:2px; line-height:1.25; }
+  .tt-pos { color: var(--green); } .tt-neg { color: var(--red); }
+  .tt-card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; box-shadow:var(--shadow); margin-bottom:8px; }
+  .tt-card h2 { margin:0 0 2px; font-size:.9rem; }
+  .tt-card .tt-sub { color:var(--muted); font-size:.75rem; margin:0 0 8px; line-height:1.3; }
+  .tt-seg { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
+  .tt-seg button { flex:1 1 80px; border:1px solid var(--line); background:var(--card2); color:var(--text); padding:5px 6px; border-radius:7px; cursor:pointer; font-weight:700; font-size:.76rem; }
+  .tt-seg button.tt-active[data-type="deposit"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .tt-seg button.tt-active[data-type="profit"] { background:var(--green); border-color:var(--green); color:#fff; }
+  .tt-seg button.tt-active[data-type="loss"] { background:var(--red); border-color:var(--red); color:#fff; }
+  .tt-form { display:grid; grid-template-columns: 1fr 1fr; gap:6px; }
+  .tt-form .tt-full { grid-column: 1 / -1; }
+  @media (max-width: 480px){ .tt-form { grid-template-columns: 1fr; } }
+  label.tt-f { display:block; font-size:.65rem; font-weight:700; color:var(--muted); margin-bottom:2px; text-transform:uppercase; letter-spacing:.04em; }
+  input.tt-in { width:100%; border:1px solid var(--line); background:var(--card2); color:var(--text); border-radius:6px; padding:5px 7px; font-size:.82rem; }
+  input.tt-in:focus { outline:2px solid var(--blue); outline-offset:0; }
+  .tt-form-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .tt-msg { font-size:.75rem; margin-top:5px; min-height:1em; }
+  .tt-msg.tt-err { color:var(--red); } .tt-msg.tt-ok { color:var(--green); }
+  .tt-tablewrap { overflow-x:auto; }
+  table.tt-table { width:100%; border-collapse:collapse; font-size:.78rem; min-width:420px; }
+  table.tt-table th { text-align:left; font-size:.63rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.tt-table td { padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  table.tt-table tr:last-child td { border-bottom:none; }
+  .tt-num { text-align:right !important; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .tt-badge { display:inline-block; font-size:.62rem; font-weight:800; letter-spacing:.03em; padding:2px 6px; border-radius:999px; text-transform:uppercase; white-space:nowrap; }
+  .tt-badge-deposit { background:var(--blue-bg); color:var(--blue); }
+  .tt-badge-profit { background:var(--green-bg); color:var(--green); }
+  .tt-badge-loss { background:var(--red-bg); color:var(--red); }
+  .tt-empty { text-align:center; color:var(--muted); padding:14px 8px; font-size:.78rem; line-height:1.4; }
+  .tt-rowbtns { display:flex; gap:4px; justify-content:flex-end; }
+  .tt-head-actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+  .tt-note { font-size:.7rem; color:var(--muted); text-align:center; margin-top:6px; }
+  /* Daily Target & Spillover Graph */
+  .tt-target-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .tt-target-input-wrap { display:flex; align-items:center; gap:6px; }
+  .tt-target-input-wrap input.tt-in { width:90px; }
+  .tt-target-status { font-size:.8rem; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--card2); border:1px solid var(--line); white-space:nowrap; }
+  .tt-target-status.is-over { background:var(--green-bg); color:var(--green); border-color:transparent; }
+  .tt-target-status.is-short { background:var(--red-bg); color:var(--red); border-color:transparent; }
+  .tt-target-status.is-even { background:var(--blue-bg); color:var(--blue); border-color:transparent; }
+  .tt-target-meta { display:flex; flex-wrap:wrap; gap:10px; font-size:.72rem; color:var(--muted); margin-bottom:8px; }
+  .tt-target-meta strong { color:var(--text); }
+  .tt-target-chart { display:flex; flex-direction:column; gap:5px; }
+  .tt-trow { display:grid; grid-template-columns: 76px 1fr 112px; align-items:center; gap:6px; font-size:.72rem; }
+  .tt-tdate { color:var(--muted); white-space:nowrap; }
+  .tt-ttrack { position:relative; height:10px; background:var(--card2); border:1px solid var(--line); border-radius:99px; overflow:hidden; }
+  .tt-tfill { height:100%; border-radius:99px; transition:width .2s ease; }
+  .tt-tfill.is-short { background:var(--red); }
+  .tt-tfill.is-over { background:var(--green); }
+  .tt-tfill.is-even { background:var(--blue); }
+  .tt-tval { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; font-weight:600; }
+  .tt-tval.is-short { color:var(--red); }
+  .tt-tval.is-over { color:var(--green); }
+  .tt-tval.is-even { color:var(--blue); }
+  .tt-tbar-empty { font-size:.72rem; color:var(--muted); padding:6px 0 2px; }
+</style>
+
+<div class="tt-app">
+  <div class="tt-head">
+    <div>
+      <h1>Trading Money Tracker</h1>
+      <p>Track your deposits, daily profit, daily loss, and overall standing total.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--muted);">
+      <label for="phpRateInput" style="font-weight:700;">1 USD =</label>
+      <input class="tt-in" id="phpRateInput" type="number" min="0" step="any" inputmode="decimal" style="width:68px;padding:3px 6px;font-size:.75rem;" value="58">
+      <span style="font-weight:700;">PHP</span>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="tt-kpis">
+    <div class="tt-kpi">
+      <div class="tt-kpi-label">Total Deposited</div>
+      <div class="tt-kpi-value" id="kpiDep">$0.00 / Php0.00</div>
+      <div class="tt-kpi-sub" id="kpiDepSub">Initial + succeeding deposits</div>
+    </div>
+    <div class="tt-kpi">
+      <div class="tt-kpi-label">Total Profit / Loss</div>
+      <div class="tt-kpi-value" id="kpiPnl">$0.00 / Php0.00</div>
+      <div class="tt-kpi-sub" id="kpiPnlSub">Profits minus losses</div>
+    </div>
+    <div class="tt-kpi">
+      <div class="tt-kpi-label">Overall Standing Total</div>
+      <div class="tt-kpi-value" id="kpiTotal">$0.00 / Php0.00</div>
+      <div class="tt-kpi-sub" id="kpiTotalSub">Deposits + profits − losses</div>
+    </div>
+  </div>
+
+  <!-- Daily Target & Spillover Graph -->
+  <div class="tt-card" id="targetCard">
+    <div class="tt-target-top">
+      <div class="tt-target-input-wrap">
+        <h2 style="margin:0;">Daily Target</h2>
+        <input class="tt-in" id="dailyTargetInput" type="number" min="0" step="any" inputmode="decimal" placeholder="25" aria-label="Daily target amount">
+      </div>
+      <div class="tt-target-status" id="targetStatus">Set a daily target</div>
+    </div>
+    <div class="tt-target-meta" id="targetMeta"></div>
+    <div class="tt-target-chart" id="targetChart"></div>
+  </div>
+
+  <!-- Entry Form -->
+  <div class="tt-card">
+    <h2 id="formTitle">Add entry</h2>
+    <p class="tt-sub">Select deposit, daily profit, or daily loss, enter the amount, and save.</p>
+    <div class="tt-seg" id="typeSeg" role="group" aria-label="Entry type">
+      <button type="button" data-type="deposit" class="tt-active">Deposit</button>
+      <button type="button" data-type="profit">Daily Profit</button>
+      <button type="button" data-type="loss">Daily Loss</button>
+    </div>
+    <form class="tt-form" id="entryForm" novalidate>
+      <div>
+        <label class="tt-f" for="entryDate">Date</label>
+        <input class="tt-in" id="entryDate" type="date">
+      </div>
+      <div>
+        <label class="tt-f" for="entryAmount" id="amountLabel">Deposit amount</label>
+        <input class="tt-in" id="entryAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00">
+      </div>
+      <div class="tt-full">
+        <label class="tt-f" for="entryNote">Note (optional)</label>
+        <input class="tt-in" id="entryNote" type="text" placeholder="e.g. Initial deposit, top-up, Tuesday trade">
+      </div>
+    </form>
+    <div class="tt-form-actions">
+      <button type="button" class="tt-btn tt-btn-primary" id="saveBtn">Add entry</button>
+      <button type="button" class="tt-btn" id="cancelEditBtn" hidden>Cancel edit</button>
+    </div>
+    <div class="tt-msg" id="formMsg"></div>
+  </div>
+
+  <!-- History -->
+  <div class="tt-card">
+    <div class="tt-head-actions">
+      <div>
+        <h2>History</h2>
+        <p class="tt-sub" style="margin-bottom:0;" id="historySub">All deposits, daily profits, and daily losses.</p>
+      </div>
+      <button type="button" class="tt-btn tt-btn-sm tt-btn-danger" id="clearBtn">Clear all data</button>
+    </div>
+    <div class="tt-tablewrap">
+      <table class="tt-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Note</th>
+            <th class="tt-num">Amount</th>
+            <th class="tt-num">Standing Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+    <div class="tt-empty" id="historyEmpty">No entries yet. Add your initial deposit above to get started.</div>
+  </div>
+
+  <p class="tt-note">Saved automatically in this browser on this device.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS_KEY = "trading-money-tracker.simple.v1";
+  var TYPES = {
+    deposit: { label: "Deposit", amountLabel: "Deposit amount" },
+    profit:  { label: "Daily Profit", amountLabel: "Profit amount" },
+    loss:    { label: "Daily Loss", amountLabel: "Loss amount" }
+  };
+
+  var state = loadState();
+  var selectedType = "deposit";
+  var editingId = null;
+
+  function roundCents(n){ return Math.round((+n || 0) * 100) / 100; }
+  function uid(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("id" + Date.now() + Math.random().toString(36).slice(2,9)); }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function fmtMoney(n){
+    return new Intl.NumberFormat(undefined, { style:"currency", currency:"USD", minimumFractionDigits:2, maximumFractionDigits:2 }).format(+n || 0);
+  }
+  function fmtPhp(usd){
+    var rate = (typeof state.phpRate === "number" && isFinite(state.phpRate) && state.phpRate > 0) ? state.phpRate : 58;
+    var val = (+usd || 0) * rate;
+    return "Php" + new Intl.NumberFormat(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 }).format(val);
+  }
+  function fmtSignedPhp(usd){
+    return (usd > 0 ? "+" : "") + fmtPhp(usd);
+  }
+  function fmtSigned(n){ return (n > 0 ? "+" : "") + fmtMoney(n); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function prettyDate(ds){
+    var p = ds.split("-");
+    return new Date(+p[0], +p[1]-1, +p[2]).toLocaleDateString(undefined, { year:"numeric", month:"short", day:"numeric" });
+  }
+
+  function loadState(){
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Array.isArray(s.entries)) {
+          s.entries = s.entries.filter(function(e){
+            return e && TYPES[e.type] && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || "")) && isFinite(+e.amount) && +e.amount > 0;
+          }).map(function(e){
+            return { id: String(e.id || uid()), type: e.type, amount: +e.amount, date: e.date, note: String(e.note || ""), createdAt: +e.createdAt || Date.now() };
+          });
+          if (typeof s.dailyTarget !== "number" || !isFinite(s.dailyTarget) || s.dailyTarget < 0) s.dailyTarget = 25;
+          if (typeof s.phpRate !== "number" || !isFinite(s.phpRate) || s.phpRate <= 0) s.phpRate = 58;
+          return s;
+        }
+      }
+    } catch(e) {}
+    return { entries: [], dailyTarget: 25, phpRate: 58 };
+  }
+  function saveState(){ try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
+
+  function sortedEntries(){
+    return state.entries.slice().sort(function(a, b){
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return (a.createdAt || 0) - (b.createdAt || 0);
+    });
+  }
+
+  function compute(){
+    var dep = 0, profit = 0, loss = 0, standing = 0;
+    var runningById = {};
+    sortedEntries().forEach(function(e){
+      if (e.type === "deposit") { dep += e.amount; standing += e.amount; }
+      else if (e.type === "profit") { profit += e.amount; standing += e.amount; }
+      else if (e.type === "loss") { loss += e.amount; standing -= e.amount; }
+      standing = roundCents(standing);
+      runningById[e.id] = standing;
+    });
+    dep = roundCents(dep);
+    profit = roundCents(profit);
+    loss = roundCents(loss);
+    var pnl = roundCents(profit - loss);
+    return { dep: dep, profit: profit, loss: loss, pnl: pnl, standing: roundCents(dep + pnl), runningById: runningById };
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function renderAll(){
+    var c = compute();
+    $("kpiDep").textContent = fmtMoney(c.dep) + " / " + fmtPhp(c.dep);
+    var pnlEl = $("kpiPnl");
+    pnlEl.textContent = fmtSigned(c.pnl) + " / " + fmtSignedPhp(c.pnl);
+    pnlEl.className = "tt-kpi-value " + (c.pnl > 0 ? "tt-pos" : (c.pnl < 0 ? "tt-neg" : ""));
+    $("kpiPnlSub").textContent = fmtMoney(c.profit) + " profit − " + fmtMoney(c.loss) + " loss";
+
+    var totalEl = $("kpiTotal");
+    totalEl.textContent = fmtMoney(c.standing) + " / " + fmtPhp(c.standing);
+    totalEl.className = "tt-kpi-value " + (c.standing < 0 ? "tt-neg" : "");
+    var rateIn = $("phpRateInput");
+    if (rateIn && document.activeElement !== rateIn) rateIn.value = state.phpRate;
+
+    var list = sortedEntries().reverse();
+    $("historySub").textContent = list.length ? (list.length + (list.length === 1 ? " entry" : " entries") + " · newest first") : "All deposits, daily profits, and daily losses.";
+    if (!list.length) {
+      $("historyBody").innerHTML = "";
+      $("historyEmpty").hidden = false;
+      renderTarget();
+      return;
+    }
+    $("historyEmpty").hidden = true;
+    $("historyBody").innerHTML = list.map(function(e){
+      var amt = e.type === "loss"
+        ? '<span class="tt-neg">−' + esc(fmtMoney(e.amount)) + '</span>'
+        : '<span class="' + (e.type === "profit" ? "tt-pos" : "") + '">+' + esc(fmtMoney(e.amount)) + '</span>';
+      return "<tr>" +
+        "<td style='white-space:nowrap;'>" + esc(prettyDate(e.date)) + "</td>" +
+        '<td><span class="tt-badge tt-badge-' + e.type + '">' + TYPES[e.type].label + "</span></td>" +
+        "<td>" + (e.note ? esc(e.note) : '<span style="color:var(--muted)">—</span>') + "</td>" +
+        '<td class="tt-num"><strong>' + amt + "</strong></td>" +
+        '<td class="tt-num"><strong>' + esc(fmtMoney(c.runningById[e.id] || 0)) + "</strong></td>" +
+        '<td><div class="tt-rowbtns">' +
+          '<button type="button" class="tt-btn tt-btn-sm" data-edit="' + esc(e.id) + '">Edit</button>' +
+          '<button type="button" class="tt-btn tt-btn-sm tt-btn-danger" data-del="' + esc(e.id) + '">Delete</button>' +
+        '</div></td></tr>';
+    }).join("");
+
+    Array.prototype.forEach.call($("historyBody").querySelectorAll("[data-edit]"), function(btn){
+      btn.addEventListener("click", function(){ startEdit(btn.getAttribute("data-edit")); });
+    });
+    Array.prototype.forEach.call($("historyBody").querySelectorAll("[data-del]"), function(btn){
+      btn.addEventListener("click", function(){ deleteEntry(btn.getAttribute("data-del")); });
+    });
+    renderTarget();
+  }
+
+  function computeDailyTargets(){
+    var target = roundCents(state.dailyTarget || 0);
+    var byDate = {};
+    sortedEntries().forEach(function(e){
+      if (e.type !== "profit" && e.type !== "loss") return;
+      if (!byDate[e.date]) byDate[e.date] = 0;
+      byDate[e.date] += (e.type === "profit" ? e.amount : -e.amount);
+    });
+    var today = todayStr();
+    var dates = Object.keys(byDate).sort();
+    if (dates.indexOf(today) === -1) dates.push(today);
+    dates.sort();
+
+    var carry = 0;
+    var rows = dates.map(function(d){
+      var earned = roundCents(byDate[d] || 0);
+      var available = roundCents(earned + carry);
+      var diff = roundCents(available - target);
+      var pct = target > 0 ? Math.round((available / target) * 1000) / 10 : 0;
+      var nextCarry = diff > 0 ? diff : 0;
+      var row = {
+        date: d,
+        earned: earned,
+        carryIn: carry,
+        available: available,
+        target: target,
+        diff: diff,
+        pct: pct,
+        carryOut: nextCarry
+      };
+      carry = nextCarry;
+      return row;
+    });
+    return { target: target, rows: rows, todayRow: rows.find(function(r){ return r.date === today; }) || null };
+  }
+
+  function renderTarget(){
+    var input = $("dailyTargetInput");
+    if (input && document.activeElement !== input) {
+      input.value = state.dailyTarget > 0 ? state.dailyTarget : "";
+    }
+    var statusEl = $("targetStatus");
+    var metaEl = $("targetMeta");
+    var chartEl = $("targetChart");
+
+    var t = computeDailyTargets();
+    if (t.target <= 0) {
+      statusEl.textContent = "Set a daily target";
+      statusEl.className = "tt-target-status";
+      metaEl.innerHTML = "Enter an amount above (e.g. 25) to track daily short/over and spillover.";
+      chartEl.innerHTML = "";
+      return;
+    }
+
+    var tr = t.todayRow;
+    var diff = tr ? tr.diff : -t.target;
+    var cls = diff > 0 ? "is-over" : (diff < 0 ? "is-short" : "is-even");
+    var pct = tr ? tr.pct : 0;
+
+    if (diff > 0) statusEl.textContent = "Over: " + fmtMoney(diff) + " (" + pct.toFixed(0) + "%)";
+    else if (diff < 0) statusEl.textContent = "Short: " + fmtMoney(Math.abs(diff)) + " (" + pct.toFixed(0) + "%)";
+    else statusEl.textContent = "Target hit (100%)";
+    statusEl.className = "tt-target-status " + cls;
+
+    var metaParts = [
+      "Today: <strong>" + esc(fmtMoney(tr ? tr.earned : 0)) + "</strong>",
+      "Carry in: <strong>" + esc(fmtMoney(tr ? tr.carryIn : 0)) + "</strong>",
+      "Effective: <strong>" + esc(fmtMoney(tr ? tr.available : 0)) + " / " + esc(fmtMoney(t.target)) + "</strong>"
+    ];
+    if (diff > 0) metaParts.push("Spill to tomorrow: <strong>" + esc(fmtMoney(diff)) + "</strong>");
+    metaEl.innerHTML = metaParts.join(" · ");
+
+    var recent = t.rows.slice(-10);
+    if (!recent.length) {
+      chartEl.innerHTML = '<div class="tt-tbar-empty">No daily profit/loss entries yet.</div>';
+      return;
+    }
+    var maxBar = Math.max.apply(null, recent.map(function(r){ return Math.max(r.available, r.target); }).concat([1]));
+    chartEl.innerHTML = recent.map(function(r){
+      var rCls = r.diff > 0 ? "is-over" : (r.diff < 0 ? "is-short" : "is-even");
+      var widthPct = Math.max(0, Math.min(100, (r.available / maxBar) * 100));
+      var lbl = r.diff > 0 ? ("Over " + fmtMoney(r.diff)) : (r.diff < 0 ? ("Short " + fmtMoney(Math.abs(r.diff))) : "Hit");
+      var dateLbl = r.date === todayStr() ? "Today" : prettyDate(r.date).replace(/, \d{4}$/, "");
+      var title = r.date + " | Earned: " + fmtMoney(r.earned) + " + Carry in: " + fmtMoney(r.carryIn) + " = " + fmtMoney(r.available) + " vs " + fmtMoney(r.target) + " target";
+      return '<div class="tt-trow" title="' + esc(title) + '">' +
+        '<div class="tt-tdate">' + esc(dateLbl) + '</div>' +
+        '<div class="tt-ttrack"><div class="tt-tfill ' + rCls + '" style="width:' + widthPct.toFixed(1) + '%"></div></div>' +
+        '<div class="tt-tval ' + rCls + '">' + esc(lbl) + '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function setType(t){
+    selectedType = t;
+    Array.prototype.forEach.call($("typeSeg").querySelectorAll("button"), function(b){
+      b.classList.toggle("tt-active", b.getAttribute("data-type") === t);
+    });
+    $("amountLabel").textContent = TYPES[t].amountLabel;
+  }
+
+  function setMsg(msg, isErr){
+    var el = $("formMsg");
+    el.textContent = msg || "";
+    el.className = "tt-msg " + (msg ? (isErr ? "tt-err" : "tt-ok") : "");
+  }
+
+  function resetForm(){
+    editingId = null;
+    $("entryDate").value = todayStr();
+    $("entryAmount").value = "";
+    $("entryNote").value = "";
+    $("formTitle").textContent = "Add entry";
+    $("saveBtn").textContent = "Add entry";
+    $("cancelEditBtn").hidden = true;
+    setType("deposit");
+  }
+
+  function startEdit(id){
+    var e = state.entries.find(function(x){ return x.id === id; });
+    if (!e) return;
+    editingId = id;
+    setType(e.type);
+    $("entryDate").value = e.date;
+    $("entryAmount").value = e.amount;
+    $("entryNote").value = e.note || "";
+    $("formTitle").textContent = "Edit entry";
+    $("saveBtn").textContent = "Save changes";
+    $("cancelEditBtn").hidden = false;
+    setMsg("");
+    $("entryForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(function(){ $("entryAmount").focus(); }, 200);
+  }
+
+  function deleteEntry(id){
+    var e = state.entries.find(function(x){ return x.id === id; });
+    if (!e) return;
+    if (!window.confirm("Delete this " + TYPES[e.type].label.toLowerCase() + " of " + fmtMoney(e.amount) + "?")) return;
+    state.entries = state.entries.filter(function(x){ return x.id !== id; });
+    if (editingId === id) resetForm();
+    saveState(); renderAll(); setMsg("Entry deleted.", false);
+  }
+
+  $("typeSeg").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-type]") : null;
+    if (b) setType(b.getAttribute("data-type"));
+  });
+
+  $("saveBtn").addEventListener("click", function(){
+    var date = $("entryDate").value;
+    var amt = parseFloat($("entryAmount").value);
+    var note = $("entryNote").value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { setMsg("Please pick a valid date.", true); return; }
+    if (!isFinite(amt) || amt <= 0) { setMsg("Please enter an amount greater than 0.", true); return; }
+    if (editingId) {
+      var ex = state.entries.find(function(x){ return x.id === editingId; });
+      if (ex) { ex.type = selectedType; ex.date = date; ex.amount = amt; ex.note = note; }
+      setMsg("Entry updated.", false);
+    } else {
+      state.entries.push({ id: uid(), type: selectedType, amount: amt, date: date, note: note, createdAt: Date.now() });
+      setMsg("Saved: " + TYPES[selectedType].label + " of " + fmtMoney(amt) + ".", false);
+    }
+    saveState(); resetForm(); renderAll();
+  });
+
+  $("cancelEditBtn").addEventListener("click", function(){ resetForm(); setMsg(""); });
+
+  $("clearBtn").addEventListener("click", function(){
+    if (!state.entries.length) { setMsg("There is no data to clear.", true); return; }
+    var typed = window.prompt("Type CLEARALLDATA to permanently delete all entries. This cannot be undone.");
+    if (typed === null) return;
+    if (typed.trim() !== "CLEARALLDATA") {
+      setMsg('Data not cleared: you must type CLEARALLDATA exactly.', true);
+      return;
+    }
+    state.entries = []; saveState(); resetForm(); renderAll(); setMsg("All data cleared.", false);
+  });
+
+  $("dailyTargetInput").addEventListener("input", function(){
+    var val = parseFloat(this.value);
+    state.dailyTarget = (isFinite(val) && val >= 0) ? val : 0;
+    saveState();
+    renderTarget();
+  });
+
+  $("phpRateInput").addEventListener("input", function(){
+    var val = parseFloat(this.value);
+    if (isFinite(val) && val > 0) {
+      state.phpRate = val;
+      saveState();
+      renderAll();
+    }
+  });
+
+  resetForm();
+  renderAll();
+})();
+</script>
