@@ -19,8 +19,10 @@
       --shadow:0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25); }
   }
   * { box-sizing: border-box; }
-  .tt-app { max-width: 720px; margin: 0 auto; padding: 10px 10px 24px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); font-size: 11px; }
-  .tt-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+  [hidden] { display:none !important; }
+  body { overflow-x: hidden; }
+  .tt-app { max-width: 720px; margin: 0 auto; padding: 8px 10px 6px; height: 100vh; height: 100dvh; min-height: 520px; display:flex; flex-direction:column; overflow:hidden; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); font-size: 11px; }
+  .tt-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; flex:none; }
   .tt-head h1 { font-size: 1.20rem; margin: 0 0 2px; letter-spacing:-.02em; }
   .tt-head p { margin:0; color:var(--muted); font-size:.75rem; line-height:1.3; }
   button, select, input { font: inherit; }
@@ -30,14 +32,14 @@
   .tt-btn-primary:hover { filter:brightness(1.08); }
   .tt-btn-danger { color: var(--red); }
   .tt-btn-sm { padding:3px 7px; font-size:.75rem; }
-  .tt-kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:8px; }
-  @media (max-width: 480px){ .tt-kpis { grid-template-columns: 1fr; } }
+  .tt-kpis { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:6px; flex:none; }
+  @media (max-width: 480px){ .tt-kpi-value { font-size:.86rem !important; } .tt-kpi-label { font-size:.56rem !important; } .tt-kpi { padding:6px 7px !important; } }
   .tt-kpi { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:8px 10px; box-shadow:var(--shadow); }
   .tt-kpi-label { font-size:.64rem; font-weight:400; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
   .tt-kpi-value { font-size:1.05rem; font-weight:500; letter-spacing:-.02em; line-height:1.2; }
   .tt-kpi-sub { font-size:.69rem; color:var(--muted); margin-top:2px; line-height:1.25; }
   .tt-pos { color: var(--green); } .tt-neg { color: var(--red); }
-  .tt-card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; box-shadow:var(--shadow); margin-bottom:8px; }
+  .tt-card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; box-shadow:var(--shadow); margin-bottom:6px; flex:none; }
   .tt-card h2 { margin:0 0 2px; font-size:.9rem; }
   .tt-card .tt-sub { color:var(--muted); font-size:.75rem; margin:0 0 8px; line-height:1.3; }
   .tt-seg { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
@@ -54,7 +56,8 @@
   .tt-form-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .tt-msg { font-size:.75rem; margin-top:5px; min-height:1em; }
   .tt-msg.tt-err { color:var(--red); } .tt-msg.tt-ok { color:var(--green); }
-  .tt-tablewrap { overflow-x:auto; }
+  .tt-tablewrap { overflow:auto; flex:1 1 auto; min-height:0; }
+  table.tt-table thead th { position:sticky; top:0; background:var(--card); z-index:1; }
   table.tt-table { width:100%; border-collapse:collapse; font-size:.78rem; min-width:420px; }
   table.tt-table th { text-align:left; font-size:.63rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
   table.tt-table td { padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
@@ -101,17 +104,16 @@
   .tt-cal-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
   .tt-cal-nav { display:flex; align-items:center; gap:5px; }
   .tt-cal-title { min-width:118px; text-align:center; font-weight:700; font-size:.8rem; }
-  .tt-cal-sum { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:6px; }
-  @media (max-width: 480px){ .tt-cal-sum { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .tt-cal-sum { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-bottom:5px; }
   .tt-cal-tile { background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:5px 7px; min-width:0; }
   .tt-cal-tile .k { font-size:.6rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
-  .tt-cal-tile .v { font-size:.9rem; font-weight:600; line-height:1.25; }
+  .tt-cal-tile .v { font-size:.82rem; font-weight:600; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .tt-cal-tile .sub { font-size:.62rem; color:var(--muted); }
   .tt-cal-line { font-size:.72rem; color:var(--muted); margin:4px 0 8px; }
   .tt-cal-line strong { color:var(--text); }
   .tt-cal-dow, .tt-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
   .tt-cal-dow div { text-align:center; font-size:.6rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:2px 0; }
-  .tt-cell { font:inherit; color:var(--text); text-align:left; background:var(--card2); border:1px solid var(--line); border-radius:6px; padding:3px 4px; min-height:56px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; min-width:0; overflow:hidden; }
+  .tt-cell { font:inherit; color:var(--text); text-align:left; background:var(--card2); border:1px solid var(--line); border-radius:6px; padding:2px 4px; min-height:0; height:100%; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; min-width:0; overflow:hidden; }
   .tt-cell .t { display:flex; justify-content:space-between; gap:2px; }
   .tt-cell .d { font-size:.62rem; font-weight:700; opacity:.7; }
   .tt-cell .e { font-size:.62rem; font-weight:700; }
@@ -130,9 +132,41 @@
   .tt-cell.c-sel { box-shadow:0 0 0 2px var(--text) inset; }
   .tt-cal-legend { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:.65rem; color:var(--muted); margin-top:8px; }
   .tt-cal-legend i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:4px; vertical-align:-1px; border:1px solid var(--line); }
-  .tt-cal-det { margin-top:8px; padding:8px 10px; background:var(--card2); border:1px solid var(--line); border-radius:8px; font-size:.75rem; line-height:1.45; }
+  .tt-cal-det-old { margin-top:8px; padding:8px 10px; background:var(--card2); border:1px solid var(--line); border-radius:8px; font-size:.75rem; line-height:1.45; }
   .tt-cal-det ul { margin:6px 0 0; padding:0; list-style:none; }
   .tt-cal-det li { display:flex; gap:6px; align-items:center; padding:2px 0; }
+  .tt-cal-det { font-size:.78rem; line-height:1.5; }
+  .tt-cal-det ul { margin:6px 0 0; padding:0; list-style:none; }
+  .tt-cal-det li { display:flex; gap:6px; align-items:center; padding:2px 0; }
+  /* Icon buttons */
+  .tt-icon-btn { width:28px; height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; flex:none; }
+  .tt-icon-btn svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .tt-icon-btn.tt-on { color:var(--green); border-color:var(--green); }
+  .tt-btn-add { display:inline-flex; align-items:center; gap:4px; padding:4px 11px 4px 8px; font-weight:600; }
+  .tt-btn-add svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linecap:round; }
+  .tt-bstatus { font-size:.69rem; color:var(--muted); margin:0 0 4px; flex:none; }
+  .tt-bstatus:empty { display:none; }
+  /* Layout: calendar squeezes, history takes the rest and scrolls on its own */
+  #calCard { flex:0 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+  #calBody { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+  .tt-cal-gridwrap { position:relative; flex:1 1 calc(var(--rows, 6) * 50px); min-height:calc(var(--rows, 6) * 17px); }
+  .tt-cal-grid { position:absolute; inset:0; }
+  .tt-cal-grid[data-density="min"] .tt-cell { align-items:center; justify-content:center; padding:1px; }
+  .tt-cal-grid[data-density="min"] .tt-cell .s, .tt-cal-grid[data-density="min"] .tt-cell .e,
+  .tt-cal-grid[data-density="mid"] .tt-cell .e { display:none; }
+  .tt-cal-grid[data-density="min"] .tt-cell .t { justify-content:center; }
+  .tt-cell .s { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #histCard { flex:1 1 140px; min-height:110px; display:flex; flex-direction:column; margin-bottom:0; }
+  .tt-target-chart { max-height:28vh; overflow:auto; }
+  .tt-btn.tt-on { color:var(--blue); border-color:var(--blue); }
+  @media (max-height: 780px){ .tt-head p, .tt-kpi-sub, .tt-cal-legend, .tt-cal-tile .sub, .tt-note { display:none; } }
+  @media (max-height: 660px){ .tt-cal-line { display:none; } .tt-kpi { padding:5px 8px; } .tt-card { padding:7px 9px; } }
+  /* Floating dialogs */
+  .tt-dlg0 { padding:0; max-width:400px; }
+  .tt-dlg-in { padding:14px; }
+  .tt-dlg0 .tt-dlg-title { margin:0 0 8px; font-size:.9rem; }
+  .tt-toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:6px 14px; border-radius:999px; font-size:.78rem; z-index:2000; box-shadow:var(--shadow); max-width:90vw; text-align:center; }
+  .tt-toast.tt-err { background:var(--red); color:#fff; }
 </style>
 </head>
 <body>
@@ -148,14 +182,15 @@
         <input class="tt-in" id="phpRateInput" type="number" min="0" step="any" inputmode="decimal" style="width:68px;padding:3px 6px;font-size:.75rem;" value="58">
         <span style="font-weight:700;">PHP</span>
       </div>
-      <button type="button" class="tt-btn tt-btn-sm" id="backupDirBtn" title="Choose folder for automatic JSON backups (keeps latest 5)">Set backup folder</button>
-      <button type="button" class="tt-btn tt-btn-sm" id="backupNowBtn" title="Save a timestamped JSON backup right now">Backup now</button>
-      <button type="button" class="tt-btn tt-btn-sm" id="restoreBtn" title="Load entries from a backup JSON file">Restore backup</button>
+      <button type="button" class="tt-btn tt-icon-btn" id="backupDirBtn" aria-label="Set backup folder" title="Choose folder for automatic JSON backups (keeps latest 5)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+      <button type="button" class="tt-btn tt-icon-btn" id="backupNowBtn" aria-label="Backup now" title="Backup now: save a timestamped JSON backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></button>
+      <button type="button" class="tt-btn tt-icon-btn" id="restoreBtn" aria-label="Restore backup" title="Restore backup: load entries from a backup JSON file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <button type="button" class="tt-btn tt-btn-primary tt-btn-add" id="addBtn" aria-label="Add entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add entry</button>
     </div>
   </div>
-  <div id="backupStatus" style="font-size:.69rem;color:var(--muted);margin:-4px 0 6px;min-height:1em;"></div>
-  <div id="storageWarn" class="tt-msg tt-err" hidden>Warning: this browser is blocking or has run out of storage, so your changes will be lost when you close the page. Use Backup now to keep a copy.</div>
+  <div id="backupStatus" class="tt-bstatus" role="status"></div>
+  <div id="storageWarn" class="tt-msg tt-err" hidden>Warning: this browser is blocking or has run out of storage, so your changes will be lost when you close the page. Use the backup icon to keep a copy.</div>
 
   <!-- Summary KPIs -->
   <div class="tt-kpis">
@@ -183,10 +218,10 @@
         <h2 style="margin:0;">Daily Target $</h2>
         <input class="tt-in" id="dailyTargetInput" type="number" min="0" step="any" inputmode="decimal" placeholder="25" aria-label="Daily target amount">
       </div>
-      <div class="tt-target-status" id="targetStatus">Set a daily target</div>
+      <div style="display:flex;align-items:center;gap:6px;"><div class="tt-target-status" id="targetStatus">Set a daily target</div><button type="button" class="tt-btn tt-btn-sm" id="chartToggle" aria-expanded="false" title="Show or hide the last 10 days chart">Chart</button></div>
     </div>
     <div class="tt-target-meta" id="targetMeta"></div>
-    <div class="tt-target-chart" id="targetChart"></div>
+    <div class="tt-target-chart" id="targetChart" hidden></div>
   </div>
 
   <!-- Calendar -->
@@ -204,7 +239,7 @@
     <div id="calBody">
       <div id="calSummary"></div>
       <div class="tt-cal-dow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
-      <div class="tt-cal-grid" id="calGrid"></div>
+      <div class="tt-cal-gridwrap" id="calGridWrap"><div class="tt-cal-grid" id="calGrid"></div></div>
       <div class="tt-cal-legend">
         <span><i style="background:var(--green-bg);border-color:var(--green)"></i>Done</span>
         <span><i style="background:var(--blue-bg);border-color:var(--blue)"></i>Today, to go</span>
@@ -213,42 +248,11 @@
         <span><i style="opacity:.45"></i>Untouched</span>
         <span><i style="border-style:dashed"></i>Sunday off</span>
       </div>
-      <div id="calDetail"></div>
     </div>
-  </div>
-
-  <!-- Entry Form -->
-  <div class="tt-card">
-    <h2 id="formTitle">Add entry</h2>
-    <p class="tt-sub">Select deposit, daily profit, or daily loss, enter the amount, and save.</p>
-    <div class="tt-seg" id="typeSeg" role="group" aria-label="Entry type">
-      <button type="button" data-type="deposit" class="tt-active">Deposit</button>
-      <button type="button" data-type="profit">Daily Profit</button>
-      <button type="button" data-type="loss">Daily Loss</button>
-    </div>
-    <form class="tt-form" id="entryForm" novalidate>
-      <div>
-        <label class="tt-f" for="entryDate">Date</label>
-        <input class="tt-in" id="entryDate" type="date">
-      </div>
-      <div>
-        <label class="tt-f" for="entryAmount" id="amountLabel">Deposit amount</label>
-        <input class="tt-in" id="entryAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00">
-      </div>
-      <div class="tt-full">
-        <label class="tt-f" for="entryNote">Note (optional)</label>
-        <input class="tt-in" id="entryNote" type="text" placeholder="e.g. Initial deposit, top-up, Tuesday trade">
-      </div>
-    </form>
-    <div class="tt-form-actions">
-      <button type="button" class="tt-btn tt-btn-primary" id="saveBtn">Add entry</button>
-      <button type="button" class="tt-btn" id="cancelEditBtn" hidden>Cancel edit</button>
-    </div>
-    <div class="tt-msg" id="formMsg"></div>
   </div>
 
   <!-- History -->
-  <div class="tt-card">
+  <div class="tt-card" id="histCard">
     <div class="tt-head-actions">
       <div>
         <h2>History</h2>
@@ -271,8 +275,49 @@
         <tbody id="historyBody"></tbody>
       </table>
     </div>
-    <div class="tt-empty" id="historyEmpty">No entries yet. Add your initial deposit above to get started.</div>
+    <div class="tt-empty" id="historyEmpty">No entries yet. Tap “Add entry” to record your initial deposit.</div>
   </div>
+
+  <dialog id="entryDlg" class="tt-dlg tt-dlg0" aria-labelledby="formTitle">
+    <div class="tt-dlg-in">
+      <h2 class="tt-dlg-title" id="formTitle">Add entry</h2>
+      <div class="tt-seg" id="typeSeg" role="group" aria-label="Entry type">
+        <button type="button" data-type="deposit" class="tt-active">Deposit</button>
+        <button type="button" data-type="profit">Daily Profit</button>
+        <button type="button" data-type="loss">Daily Loss</button>
+      </div>
+      <form class="tt-form" id="entryForm" novalidate>
+        <div>
+          <label class="tt-f" for="entryDate">Date</label>
+          <input class="tt-in" id="entryDate" type="date">
+        </div>
+        <div>
+          <label class="tt-f" for="entryAmount" id="amountLabel">Deposit amount</label>
+          <input class="tt-in" id="entryAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="tt-full">
+          <label class="tt-f" for="entryNote">Note (optional)</label>
+          <input class="tt-in" id="entryNote" type="text" placeholder="e.g. Initial deposit, top-up, Tuesday trade">
+        </div>
+      </form>
+      <div class="tt-msg" id="formMsg"></div>
+      <div class="tt-form-actions" style="justify-content:flex-end;">
+        <button type="button" class="tt-btn" id="cancelEditBtn">Cancel</button>
+        <button type="button" class="tt-btn tt-btn-primary" id="saveBtn">Add entry</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dayDlg" class="tt-dlg tt-dlg0" aria-label="Day details">
+    <div class="tt-dlg-in">
+      <div id="calDetail"></div>
+      <div class="tt-form-actions" style="justify-content:flex-end;">
+        <button type="button" class="tt-btn" id="dayClose">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="tt-toast" id="toast" role="status" hidden></div>
 
   <dialog id="dlg" class="tt-dlg">
     <h2 id="dlgTitle"></h2>
@@ -393,6 +438,27 @@
   }
 
   var $ = function(id){ return document.getElementById(id); };
+
+  function showDlg(d){
+    if (!d) return;
+    if (typeof d.showModal === "function") { if (!d.open) d.showModal(); }
+    else d.setAttribute("open", "");
+  }
+  function hideDlg(d){
+    if (!d) return;
+    if (typeof d.close === "function") { if (d.open) d.close(); }
+    else d.removeAttribute("open");
+  }
+  var toastTimer = null;
+  function toast(msg, isErr){
+    var el = $("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "tt-toast" + (isErr ? " tt-err" : "");
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.hidden = true; }, isErr ? 4500 : 2400);
+  }
 
   // In-page dialog (window.confirm/prompt are blocked in some embedded browsers)
   function askDialog(o){
@@ -633,7 +699,6 @@
     $("entryNote").value = "";
     $("formTitle").textContent = "Add entry";
     $("saveBtn").textContent = "Add entry";
-    $("cancelEditBtn").hidden = true;
     setType(keepType ? selectedType : "deposit");
   }
 
@@ -647,10 +712,17 @@
     $("entryNote").value = e.note || "";
     $("formTitle").textContent = "Edit entry";
     $("saveBtn").textContent = "Save changes";
-    $("cancelEditBtn").hidden = false;
     setMsg("");
-    $("entryForm").scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(function(){ $("entryAmount").focus(); }, 200);
+    showDlg($("entryDlg"));
+    setTimeout(function(){ $("entryAmount").focus(); }, 60);
+  }
+
+  function openEntryDialog(dateStr){
+    resetForm(true);
+    if (dateStr) $("entryDate").value = dateStr;
+    setMsg("");
+    showDlg($("entryDlg"));
+    setTimeout(function(){ $("entryAmount").focus(); }, 60);
   }
 
   function deleteEntry(id){
@@ -660,7 +732,7 @@
       if (v === null) return;
       state.entries = state.entries.filter(function(x){ return x.id !== id; });
       if (editingId === id) resetForm();
-      saveState(); renderAll(); setMsg("Entry deleted.", false);
+      saveState(); renderAll(); toast("Entry deleted.");
     });
   }
 
@@ -675,28 +747,40 @@
     var note = $("entryNote").value.trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { setMsg("Please pick a valid date.", true); return; }
     if (!isFinite(amt) || amt <= 0) { setMsg("Please enter an amount greater than 0.", true); return; }
+    var okMsg = "";
     if (editingId) {
       var ex = state.entries.find(function(x){ return x.id === editingId; });
       if (ex) { ex.type = selectedType; ex.date = date; ex.amount = amt; ex.note = note; }
-      setMsg("Entry updated.", false);
+      okMsg = "Entry updated.";
     } else {
       state.entries.push({ id: uid(), type: selectedType, amount: amt, date: date, note: note, createdAt: Date.now() });
-      setMsg("Saved: " + TYPES[selectedType].label + " of " + fmtMoney(amt) + ".", false);
+      okMsg = "Saved: " + TYPES[selectedType].label + " of " + fmtMoney(amt) + ".";
     }
+    hideDlg($("entryDlg"));
     saveState(); resetForm(true); renderAll();
+    toast(okMsg);
   });
 
-  $("cancelEditBtn").addEventListener("click", function(){ resetForm(); setMsg(""); });
+  $("cancelEditBtn").addEventListener("click", function(){ hideDlg($("entryDlg")); });
+  $("entryDlg").addEventListener("close", function(){ resetForm(true); setMsg(""); });
+  $("entryForm").addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT") { ev.preventDefault(); $("saveBtn").click(); }
+  });
+  $("addBtn").addEventListener("click", function(){ openEntryDialog(); });
+  ["entryDlg", "dayDlg"].forEach(function(id){
+    var d = $(id);
+    d.addEventListener("click", function(ev){ if (ev.target === d) hideDlg(d); });
+  });
 
   $("clearBtn").addEventListener("click", function(){
-    if (!state.entries.length) { setMsg("There is no data to clear.", true); return; }
+    if (!state.entries.length) { toast("There is no data to clear.", true); return; }
     askDialog({ title: "Clear all data", message: "Type CLEARALLDATA to permanently delete all entries. This cannot be undone.", input: true, placeholder: "CLEARALLDATA", ok: "Clear all", danger: true }).then(function(typed){
       if (typed === null) return;
       if (typed.trim() !== "CLEARALLDATA") {
-        setMsg('Data not cleared: you must type CLEARALLDATA exactly.', true);
+        toast('Data not cleared: you must type CLEARALLDATA exactly.', true);
         return;
       }
-      state.entries = []; saveState(); resetForm(); renderAll(); setMsg("All data cleared.", false);
+      state.entries = []; saveState(); resetForm(); renderAll(); toast("All data cleared.");
     });
   });
 
@@ -785,12 +869,16 @@
     var btn = $("backupDirBtn");
     if (!btn) return;
     if (!("showDirectoryPicker" in window)) {
-      btn.textContent = "Backup folder (unsupported)";
       btn.disabled = true;
-      setBackupStatus("Your browser does not support folder auto-save; use Backup now to download JSON.", false);
+      btn.title = "Folder auto-save is not supported in this browser";
+      btn.setAttribute("aria-label", "Backup folder (unsupported)");
+      setBackupStatus("Your browser does not support folder auto-save; use the backup icon to download JSON.", false);
       return;
     }
-    btn.textContent = cachedDirHandle ? ("Folder: " + cachedDirHandle.name) : "Set backup folder";
+    var label = cachedDirHandle ? ("Backup folder: " + cachedDirHandle.name + " (tap to change)") : "Choose folder for automatic JSON backups (keeps latest 5)";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.classList.toggle("tt-on", !!cachedDirHandle);
   }
 
   function buildBackupPayload(){
@@ -1103,10 +1191,15 @@
         '<span class="s">' + esc(st) + '</span></button>';
     }
     grid.innerHTML = html;
+    var rowsN = Math.ceil((lead + nDays) / 7);
+    grid.setAttribute("data-rows", rowsN);
+    grid.style.gridTemplateRows = "repeat(" + rowsN + ", minmax(0, 1fr))";
+    $("calGridWrap").style.setProperty("--rows", rowsN);
+    updateDensity();
 
     // --- Day detail ---
     var detEl = $("calDetail");
-    if (!calSel) { detEl.innerHTML = ""; return; }
+    if (!calSel) { detEl.innerHTML = ""; hideDlg($("dayDlg")); return; }
     var r3 = sch.map[calSel];
     var full = parseYmd(calSel).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "short", day: "numeric" });
     var h = '<div class="tt-cal-det"><strong>' + esc(full) + '</strong><div>';
@@ -1135,23 +1228,51 @@
     if (calSel <= today) h += '<div class="tt-form-actions"><button type="button" class="tt-btn tt-btn-sm tt-btn-primary" id="calAddBtn">Add entry for this date</button></div>';
     h += "</div>";
     detEl.innerHTML = h;
+    showDlg($("dayDlg"));
   }
 
   $("calGrid").addEventListener("click", function(ev){
     var b = ev.target.closest ? ev.target.closest("button[data-date]") : null;
     if (!b) return;
     var ds = b.getAttribute("data-date");
-    calSel = (calSel === ds) ? null : ds;
+    calSel = ds;
     renderCalendar();
   });
   $("calDetail").addEventListener("click", function(ev){
     if (!ev.target.closest || !ev.target.closest("#calAddBtn")) return;
-    if (editingId) resetForm(true);
-    $("entryDate").value = calSel;
-    setMsg("");
-    $("entryForm").scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(function(){ $("entryAmount").focus(); }, 200);
+    var ds = calSel;
+    calSel = null;
+    hideDlg($("dayDlg"));
+    renderCalendar();
+    openEntryDialog(ds);
   });
+  $("dayClose").addEventListener("click", function(){ hideDlg($("dayDlg")); });
+  $("dayDlg").addEventListener("close", function(){ if (calSel) { calSel = null; renderCalendar(); } });
+
+  function updateDensity(){
+    var w = $("calGridWrap"), g = $("calGrid");
+    if (!w || !g) return;
+    var rows = +g.getAttribute("data-rows") || 6;
+    var cell = (w.clientHeight - (rows - 1) * 3) / rows;
+    var d = cell >= 44 ? "full" : (cell >= 30 ? "mid" : "min");
+    if (g.getAttribute("data-density") !== d) g.setAttribute("data-density", d);
+  }
+  if (window.ResizeObserver) new ResizeObserver(updateDensity).observe($("calGridWrap"));
+  else window.addEventListener("resize", updateDensity);
+
+  var chartOpen = false;
+  try { chartOpen = localStorage.getItem("tt-chart-open") === "1"; } catch(e) {}
+  function applyChart(){
+    $("targetChart").hidden = !chartOpen;
+    $("chartToggle").setAttribute("aria-expanded", chartOpen ? "true" : "false");
+    $("chartToggle").classList.toggle("tt-on", chartOpen);
+  }
+  $("chartToggle").addEventListener("click", function(){
+    chartOpen = !chartOpen;
+    try { localStorage.setItem("tt-chart-open", chartOpen ? "1" : "0"); } catch(e) {}
+    applyChart();
+  });
+  applyChart();
   $("calPrev").addEventListener("click", function(){
     if (!calView) return;
     calView = { y: calView.m === 0 ? calView.y - 1 : calView.y, m: (calView.m + 11) % 12 };
