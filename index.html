@@ -96,6 +96,43 @@
   .tt-dlg p { margin:0 0 8px; color:var(--muted); font-size:.75rem; line-height:1.35; }
   .tt-btn-warn { background:var(--red); border-color:var(--red); color:#fff; }
   .tt-tbar-empty { font-size:.75rem; color:var(--muted); padding:6px 0 2px; }
+  .tt-btn:disabled { opacity:.4; cursor:default; }
+  /* Calendar */
+  .tt-cal-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+  .tt-cal-nav { display:flex; align-items:center; gap:5px; }
+  .tt-cal-title { min-width:118px; text-align:center; font-weight:700; font-size:.8rem; }
+  .tt-cal-sum { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:6px; }
+  @media (max-width: 480px){ .tt-cal-sum { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .tt-cal-tile { background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:5px 7px; min-width:0; }
+  .tt-cal-tile .k { font-size:.6rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .tt-cal-tile .v { font-size:.9rem; font-weight:600; line-height:1.25; }
+  .tt-cal-tile .sub { font-size:.62rem; color:var(--muted); }
+  .tt-cal-line { font-size:.72rem; color:var(--muted); margin:4px 0 8px; }
+  .tt-cal-line strong { color:var(--text); }
+  .tt-cal-dow, .tt-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+  .tt-cal-dow div { text-align:center; font-size:.6rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:2px 0; }
+  .tt-cell { font:inherit; color:var(--text); text-align:left; background:var(--card2); border:1px solid var(--line); border-radius:6px; padding:3px 4px; min-height:56px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; min-width:0; overflow:hidden; }
+  .tt-cell .t { display:flex; justify-content:space-between; gap:2px; }
+  .tt-cell .d { font-size:.62rem; font-weight:700; opacity:.7; }
+  .tt-cell .e { font-size:.62rem; font-weight:700; }
+  .tt-cell .s { font-size:.6rem; line-height:1.15; font-weight:600; word-break:break-word; }
+  .tt-cell.c-pre { background:transparent; border-color:transparent; cursor:default; pointer-events:none; }
+  .tt-cell.c-off { background:transparent; color:var(--muted); border-style:dashed; }
+  .tt-cell.c-off .s { font-weight:500; }
+  .tt-cell.c-met { background:var(--green-bg); border-color:var(--green); color:var(--green); }
+  .tt-cell.c-short { background:var(--red-bg); border-color:var(--red); color:var(--red); }
+  .tt-cell.c-pending { background:var(--blue-bg); border-color:var(--blue); color:var(--blue); }
+  .tt-cell.c-done { background:var(--green-bg); border:1px dashed var(--green); color:var(--green); }
+  .tt-cell.c-partial { border:1px dashed var(--muted); }
+  .tt-cell.c-owed { border:1px dashed var(--red); color:var(--red); }
+  .tt-cell.c-dim { background:transparent; color:var(--muted); opacity:.45; }
+  .tt-cell.c-today { outline:2px solid var(--blue); outline-offset:-1px; }
+  .tt-cell.c-sel { box-shadow:0 0 0 2px var(--text) inset; }
+  .tt-cal-legend { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:.65rem; color:var(--muted); margin-top:8px; }
+  .tt-cal-legend i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:4px; vertical-align:-1px; border:1px solid var(--line); }
+  .tt-cal-det { margin-top:8px; padding:8px 10px; background:var(--card2); border:1px solid var(--line); border-radius:8px; font-size:.75rem; line-height:1.45; }
+  .tt-cal-det ul { margin:6px 0 0; padding:0; list-style:none; }
+  .tt-cal-det li { display:flex; gap:6px; align-items:center; padding:2px 0; }
 </style>
 </head>
 <body>
@@ -150,6 +187,34 @@
     </div>
     <div class="tt-target-meta" id="targetMeta"></div>
     <div class="tt-target-chart" id="targetChart"></div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="tt-card" id="calCard">
+    <div class="tt-cal-head">
+      <h2 style="margin:0;">Calendar</h2>
+      <div class="tt-cal-nav">
+        <button type="button" class="tt-btn tt-btn-sm" id="calPrev" aria-label="Previous month">‹</button>
+        <span class="tt-cal-title" id="calTitle"></span>
+        <button type="button" class="tt-btn tt-btn-sm" id="calNext" aria-label="Next month">›</button>
+        <button type="button" class="tt-btn tt-btn-sm" id="calToday">Today</button>
+      </div>
+    </div>
+    <div class="tt-empty" id="calEmpty" hidden>Add your initial deposit to start the calendar.</div>
+    <div id="calBody">
+      <div id="calSummary"></div>
+      <div class="tt-cal-dow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+      <div class="tt-cal-grid" id="calGrid"></div>
+      <div class="tt-cal-legend">
+        <span><i style="background:var(--green-bg);border-color:var(--green)"></i>Done</span>
+        <span><i style="background:var(--blue-bg);border-color:var(--blue)"></i>Today, to go</span>
+        <span><i style="background:var(--red-bg);border-color:var(--red)"></i>Short</span>
+        <span><i style="border-style:dashed;border-color:var(--muted)"></i>Projected to go</span>
+        <span><i style="opacity:.45"></i>Untouched</span>
+        <span><i style="border-style:dashed"></i>Sunday off</span>
+      </div>
+      <div id="calDetail"></div>
+    </div>
   </div>
 
   <!-- Entry Form -->
@@ -407,57 +472,80 @@
     renderTarget();
   }
 
-  function computeDailyTargets(){
-    var target = roundCents(state.dailyTarget || 0);
-    var byDate = {};
-    sortedEntries().forEach(function(e){
-      if (e.type !== "profit" && e.type !== "loss") return;
-      if (!byDate[e.date]) byDate[e.date] = 0;
-      byDate[e.date] += (e.type === "profit" ? e.amount : -e.amount);
-    });
-    var today = todayStr();
-    var keys = Object.keys(byDate).sort();
-    var dates = [];
-    if (!keys.length) {
-      dates = [today];
-    } else {
-      var startStr = keys[0] < today ? keys[0] : today;
-      var endStr = keys[keys.length - 1] > today ? keys[keys.length - 1] : today;
-      var sp = startStr.split("-");
-      var cur = new Date(+sp[0], +sp[1]-1, +sp[2]);
-      var guard = 0;
-      while (guard++ < 4000) {
-        var ds = ymd(cur);
-        dates.push(ds);
-        if (ds >= endStr) break;
-        cur.setDate(cur.getDate() + 1);
-      }
-    }
+  function parseYmd(ds){ var p = ds.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function prevDay(ds){ var d = parseYmd(ds); d.setDate(d.getDate() - 1); return ymd(d); }
 
-    var carry = 0;
-    var rows = dates.map(function(d){
-      var earned = roundCents(byDate[d] || 0);
-      var available = roundCents(earned + carry);
-      var diff = roundCents(available - target);
-      var pct = target > 0 ? Math.round((available / target) * 1000) / 10 : 0;
-      var nextCarry = diff > 0 ? diff : 0;
-      var row = {
-        date: d,
-        earned: earned,
-        carryIn: carry,
-        available: available,
-        target: target,
-        diff: diff,
-        pct: pct,
-        carryOut: nextCarry
-      };
-      carry = nextCarry;
-      return row;
+  // Day-by-day schedule from the first entry onward. Sundays are off (profit/loss logged on a
+  // Sunday still counts and carries into Monday). Surplus carries forward; an actual net loss
+  // carries forward as money to recover; simply falling short of the target does not roll over.
+  function buildSchedule(throughStr){
+    var target = roundCents(state.dailyTarget || 0);
+    var byDate = {}, startStr = null, lastStr = null;
+    state.entries.forEach(function(e){
+      if (!startStr || e.date < startStr) startStr = e.date;
+      if (!lastStr || e.date > lastStr) lastStr = e.date;
+      if (e.type === "profit" || e.type === "loss") {
+        byDate[e.date] = roundCents((byDate[e.date] || 0) + (e.type === "profit" ? e.amount : -e.amount));
+      }
     });
-    return { target: target, rows: rows, todayRow: rows.find(function(r){ return r.date === today; }) || null };
+    var out = { target: target, start: startStr, rows: [], map: {} };
+    if (!startStr) return out;
+
+    var today = todayStr();
+    var endStr = today;
+    if (throughStr && throughStr > endStr) endStr = throughStr;
+    if (lastStr > endStr) endStr = lastStr;
+
+    var cur = parseYmd(startStr), carry = 0, prevKind = "real", guard = 0;
+    while (guard++ < 5000) {
+      var d = ymd(cur);
+      var dow = cur.getDay();
+      var has = Object.prototype.hasOwnProperty.call(byDate, d);
+      var earned = has ? byDate[d] : 0;
+      var row = { date: d, dow: dow, off: dow === 0, hasPL: has, earned: earned, carryIn: carry,
+                  future: d > today, isToday: d === today, target: 0 };
+      if (row.off) {
+        row.available = roundCents(carry + earned);
+        row.diff = 0; row.pct = 0; row.met = false; row.shortBy = 0;
+        row.carryOut = row.available;
+        row.kind = has ? "bonus" : "off";
+      } else {
+        row.target = target;
+        row.available = roundCents(earned + carry);
+        row.diff = roundCents(row.available - target);
+        row.pct = target > 0 ? Math.round((row.available / target) * 1000) / 10 : 0;
+        row.met = target > 0 && row.diff >= 0;
+        row.shortBy = row.met ? 0 : roundCents(target - row.available);
+        row.carryOut = row.diff > 0 ? row.diff : (row.available < 0 ? row.available : 0);
+        var kind;
+        if (target <= 0) kind = "none";
+        else if (has || !row.future) {
+          if (row.met) kind = "met";
+          else kind = (row.isToday || row.future) ? "pending" : "short";
+        } else if (row.met) kind = "done";
+        else if (carry > 0) kind = "partial";
+        else if (carry < 0) kind = (prevKind === "owed" || prevKind === "owedDim") ? "owedDim" : "owed";
+        else kind = "dim";
+        row.kind = kind;
+        prevKind = kind;
+      }
+      out.rows.push(row);
+      out.map[d] = row;
+      carry = row.carryOut;
+      if (d >= endStr) break;
+      cur.setDate(cur.getDate() + 1);
+    }
+    return out;
   }
 
-  function renderTarget(){
+  function computeDailyTargets(){
+    var sch = buildSchedule(todayStr());
+    return { target: sch.target, rows: sch.rows, todayRow: sch.map[todayStr()] || null };
+  }
+
+  function renderTarget(){ renderTargetCard(); renderCalendar(); }
+
+  function renderTargetCard(){
     var input = $("dailyTargetInput");
     if (input && document.activeElement !== input) {
       input.value = state.dailyTarget > 0 ? state.dailyTarget : "";
@@ -476,33 +564,44 @@
     }
 
     var tr = t.todayRow;
-    var diff = tr ? tr.diff : -t.target;
-    var cls = diff > 0 ? "is-over" : (diff < 0 ? "is-short" : "is-even");
-    var pct = tr ? tr.pct : 0;
+    if (tr && tr.off) {
+      statusEl.textContent = "Sunday: day off";
+      statusEl.className = "tt-target-status is-even";
+      var offParts = [];
+      if (tr.hasPL) offParts.push("Bonus today: <strong>" + esc(fmtSigned(tr.earned)) + "</strong>");
+      offParts.push((tr.carryOut < 0 ? "Loss to recover on Monday: " : "Carry into Monday: ") + "<strong>" + esc(fmtMoney(Math.abs(tr.carryOut))) + "</strong>");
+      metaEl.innerHTML = offParts.join(" · ");
+    } else {
+      var diff = tr ? tr.diff : -t.target;
+      var cls = diff > 0 ? "is-over" : (diff < 0 ? "is-short" : "is-even");
+      var pct = tr ? tr.pct : 0;
 
-    if (diff > 0) statusEl.textContent = "Over: " + fmtMoney(diff) + " (" + pct.toFixed(0) + "%)";
-    else if (diff < 0) statusEl.textContent = "Short: " + fmtMoney(Math.abs(diff)) + " (" + pct.toFixed(0) + "%)";
-    else statusEl.textContent = "Target hit (100%)";
-    statusEl.className = "tt-target-status " + cls;
+      if (diff > 0) statusEl.textContent = "Over: " + fmtMoney(diff) + " (" + pct.toFixed(0) + "%)";
+      else if (diff < 0) statusEl.textContent = "Short: " + fmtMoney(Math.abs(diff)) + " (" + Math.max(0, pct).toFixed(0) + "%)";
+      else statusEl.textContent = "Target hit (100%)";
+      statusEl.className = "tt-target-status " + cls;
 
-    var metaParts = [
-      "Today: <strong>" + esc(fmtMoney(tr ? tr.earned : 0)) + "</strong>",
-      "Carry in: <strong>" + esc(fmtMoney(tr ? tr.carryIn : 0)) + "</strong>",
-      "Effective: <strong>" + esc(fmtMoney(tr ? tr.available : 0)) + " / " + esc(fmtMoney(t.target)) + "</strong>"
-    ];
-    if (diff > 0) metaParts.push("Spill to tomorrow: <strong>" + esc(fmtMoney(diff)) + "</strong>");
-    metaEl.innerHTML = metaParts.join(" · ");
+      var metaParts = [
+        "Today: <strong>" + esc(fmtMoney(tr ? tr.earned : 0)) + "</strong>",
+        "Carry in: <strong>" + esc(fmtMoney(tr ? tr.carryIn : 0)) + "</strong>",
+        "Effective: <strong>" + esc(fmtMoney(tr ? tr.available : 0)) + " / " + esc(fmtMoney(t.target)) + "</strong>"
+      ];
+      var nextLbl = (new Date().getDay() === 6) ? "Monday" : "tomorrow";
+      if (diff > 0) metaParts.push("Spill to " + nextLbl + ": <strong>" + esc(fmtMoney(diff)) + "</strong>");
+      if (tr && tr.carryOut < 0) metaParts.push("Loss to recover: <strong>" + esc(fmtMoney(Math.abs(tr.carryOut))) + "</strong>");
+      metaEl.innerHTML = metaParts.join(" · ");
+    }
 
-    var recent = t.rows.slice(-10);
+    var recent = t.rows.filter(function(r){ return !r.off || r.hasPL; }).slice(-10);
     if (!recent.length) {
       chartEl.innerHTML = '<div class="tt-tbar-empty">No daily profit/loss entries yet.</div>';
       return;
     }
     var maxBar = Math.max.apply(null, recent.map(function(r){ return Math.max(r.available, r.target); }).concat([1]));
     chartEl.innerHTML = recent.map(function(r){
-      var rCls = r.diff > 0 ? "is-over" : (r.diff < 0 ? "is-short" : "is-even");
+      var rCls = r.off ? (r.earned > 0 ? "is-over" : (r.earned < 0 ? "is-short" : "is-even")) : (r.diff > 0 ? "is-over" : (r.diff < 0 ? "is-short" : "is-even"));
       var widthPct = Math.max(0, Math.min(100, (r.available / maxBar) * 100));
-      var lbl = r.diff > 0 ? ("Over " + fmtMoney(r.diff)) : (r.diff < 0 ? ("Short " + fmtMoney(Math.abs(r.diff))) : "Hit");
+      var lbl = r.off ? ("Sun bonus " + fmtSigned(r.earned)) : (r.diff > 0 ? ("Over " + fmtMoney(r.diff)) : (r.diff < 0 ? ("Short " + fmtMoney(Math.abs(r.diff))) : "Hit"));
       var dateLbl = r.date === todayStr() ? "Today" : prettyDate(r.date).replace(/, \d{4}$/, "");
       var title = r.date + " | Earned: " + fmtMoney(r.earned) + " + Carry in: " + fmtMoney(r.carryIn) + " = " + fmtMoney(r.available) + " vs " + fmtMoney(r.target) + " target";
       return '<div class="tt-trow" title="' + esc(title) + '">' +
@@ -871,6 +970,199 @@
     if (document.visibilityState === "hidden") triggerExitBackup();
   });
   window.addEventListener("pagehide", triggerExitBackup);
+
+
+  // ---------- Calendar ----------
+  var calView = null, calSel = null;
+  function pad2(n){ return String(n).padStart(2, "0"); }
+  function dstr(y, m, d){ return y + "-" + pad2(m + 1) + "-" + pad2(d); }
+  function fmtC(n){ var a = Math.abs(n); return "$" + (Math.abs(a - Math.round(a)) < 0.005 ? String(Math.round(a)) : a.toFixed(2)); }
+  function fmtCS(n){ return (n < 0 ? "−" : "+") + fmtC(n); }
+  function countTradingDays(fromStr, toStr){
+    if (fromStr > toStr) return 0;
+    var cur = parseYmd(fromStr), n = 0, g = 0;
+    while (g++ < 800) {
+      if (ymd(cur) > toStr) break;
+      if (cur.getDay() !== 0) n++;
+      cur.setDate(cur.getDate() + 1);
+    }
+    return n;
+  }
+
+  function renderCalendar(){
+    var grid = $("calGrid");
+    if (!grid) return;
+    var today = todayStr(), tp = today.split("-");
+    if (!calView) calView = { y: +tp[0], m: +tp[1] - 1 };
+    var y = calView.y, m = calView.m;
+    var nDays = new Date(y, m + 1, 0).getDate();
+    var monthStart = dstr(y, m, 1), monthEnd = dstr(y, m, nDays);
+    $("calTitle").textContent = new Date(y, m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    var sch = buildSchedule(monthEnd);
+    var curIdx = (+tp[0]) * 12 + (+tp[1] - 1), viewIdx = y * 12 + m;
+    var startIdx = sch.start ? (+sch.start.slice(0, 4)) * 12 + (+sch.start.slice(5, 7) - 1) : curIdx;
+    $("calPrev").disabled = !sch.start || viewIdx <= startIdx;
+    $("calNext").disabled = viewIdx >= curIdx + 12;
+    $("calToday").hidden = viewIdx === curIdx;
+
+    if (!sch.start) {
+      $("calEmpty").hidden = false;
+      $("calBody").hidden = true;
+      return;
+    }
+    $("calEmpty").hidden = true;
+    $("calBody").hidden = false;
+
+    var target = sch.target;
+
+    // --- Monthly summary ---
+    var sumEl = $("calSummary");
+    if (target <= 0) {
+      sumEl.innerHTML = '<div class="tt-cal-line">Set a daily target above to see targets and projections on the calendar.</div>';
+    } else {
+      var fromStr = sch.start > monthStart ? sch.start : monthStart;
+      var tdays = fromStr > monthEnd ? 0 : countTradingDays(fromStr, monthEnd);
+      var mTarget = roundCents(target * tdays);
+      var earned = 0;
+      state.entries.forEach(function(e){
+        if ((e.type === "profit" || e.type === "loss") && e.date >= monthStart && e.date <= monthEnd) {
+          earned += (e.type === "profit" ? e.amount : -e.amount);
+        }
+      });
+      earned = roundCents(earned);
+      var remaining = roundCents(mTarget - earned);
+
+      var paceTo = viewIdx < curIdx ? monthEnd : (viewIdx === curIdx ? prevDay(today) : null);
+      var paceVal = "—", paceSub = "Not started", paceCls = "";
+      if (paceTo !== null) {
+        var elapsed = fromStr <= paceTo ? countTradingDays(fromStr, paceTo) : 0;
+        var delta = roundCents(earned - roundCents(target * elapsed));
+        var days = Math.abs(delta / target).toFixed(1);
+        if (delta === 0) { paceVal = "On pace"; }
+        else if (delta > 0) { paceVal = "Ahead " + fmtMoney(delta); paceCls = "tt-pos"; }
+        else { paceVal = "Behind " + fmtMoney(-delta); paceCls = "tt-neg"; }
+        paceSub = delta === 0 ? (elapsed + " trading days elapsed") : (days + " days · " + elapsed + " elapsed");
+      }
+
+      var met = 0, short = 0;
+      sch.rows.forEach(function(r){
+        if (r.off || r.date < monthStart || r.date > monthEnd) return;
+        if (r.date < today) { if (r.met) met++; else short++; }
+        else if (r.date === today && r.met) met++;
+      });
+      var streak = 0;
+      for (var i = sch.rows.length - 1; i >= 0; i--) {
+        var r = sch.rows[i];
+        if (r.date > today || r.off) continue;
+        if (r.isToday && !r.met) continue;
+        if (r.met) streak++; else break;
+      }
+
+      var pctBar = mTarget > 0 ? Math.max(0, Math.min(100, (earned / mTarget) * 100)) : 0;
+      var tile = function(k, v, sub, cls){
+        return '<div class="tt-cal-tile"><div class="k">' + k + '</div><div class="v ' + (cls || "") + '">' + esc(v) + '</div><div class="sub">' + esc(sub) + '</div></div>';
+      };
+      sumEl.innerHTML =
+        '<div class="tt-cal-sum">' +
+          tile("Monthly target", fmtMoney(mTarget), tdays + " trading days × " + fmtMoney(target)) +
+          tile("Earned", fmtSigned(earned), fmtSignedPhp(earned), earned > 0 ? "tt-pos" : (earned < 0 ? "tt-neg" : "")) +
+          tile("Remaining", remaining > 0 ? fmtMoney(remaining) : "Reached", remaining > 0 ? fmtPhp(remaining) : (mTarget > 0 ? ("+" + fmtMoney(-remaining) + " over") : ""), remaining <= 0 && mTarget > 0 ? "tt-pos" : "") +
+          tile("Pace", paceVal, paceSub, paceCls) +
+        '</div>' +
+        '<div class="tt-ttrack"><div class="tt-tfill ' + (mTarget > 0 && earned >= mTarget ? "is-over" : "is-even") + '" style="width:' + pctBar.toFixed(1) + '%"></div></div>' +
+        '<div class="tt-cal-line">Days met: <strong>' + met + '</strong> · Short: <strong>' + short + '</strong> · Streak: <strong>' + streak + (streak === 1 ? " day" : " days") + '</strong></div>';
+    }
+
+    // --- Grid (Mon–Sun) ---
+    var lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    var html = "";
+    for (var k = 0; k < lead; k++) html += '<div class="tt-cell c-pre"></div>';
+    for (var day = 1; day <= nDays; day++) {
+      var ds = dstr(y, m, day), r2 = sch.map[ds];
+      if (!r2) { html += '<div class="tt-cell c-pre"></div>'; continue; }
+      var cls = "tt-cell", st = "";
+      var done = r2.carryOut > 0 ? "Done +" + fmtC(r2.carryOut) : "Done";
+      switch (r2.kind) {
+        case "off": cls += " c-off"; st = "Off"; break;
+        case "bonus": cls += " c-off"; st = "Bonus"; break;
+        case "met": cls += " c-met"; st = done; break;
+        case "done": cls += " c-done"; st = done; break;
+        case "short": cls += " c-short"; st = "Short " + fmtC(r2.shortBy); break;
+        case "pending": cls += " c-pending"; st = fmtC(r2.shortBy) + " to go"; break;
+        case "partial": cls += " c-partial"; st = fmtC(r2.shortBy) + " to go"; break;
+        case "owed": cls += " c-owed"; st = fmtC(r2.shortBy) + " to go"; break;
+        case "dim": case "owedDim": cls += " c-dim"; st = fmtC(r2.shortBy); break;
+        default: break;
+      }
+      if (r2.isToday) cls += " c-today";
+      if (calSel === ds) cls += " c-sel";
+      var ttl = prettyDate(ds) + (r2.off ? " · Sunday off" : ": earned " + fmtMoney(r2.earned) + " + carry " + fmtMoney(r2.carryIn) + " = " + fmtMoney(r2.available) + " vs " + fmtMoney(r2.target));
+      html += '<button type="button" class="' + cls + '" data-date="' + ds + '" title="' + esc(ttl) + '">' +
+        '<span class="t"><span class="d">' + day + '</span>' + (r2.hasPL ? '<span class="e">' + esc(fmtCS(r2.earned)) + '</span>' : "") + '</span>' +
+        '<span class="s">' + esc(st) + '</span></button>';
+    }
+    grid.innerHTML = html;
+
+    // --- Day detail ---
+    var detEl = $("calDetail");
+    if (!calSel) { detEl.innerHTML = ""; return; }
+    var r3 = sch.map[calSel];
+    var full = parseYmd(calSel).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "short", day: "numeric" });
+    var h = '<div class="tt-cal-det"><strong>' + esc(full) + '</strong><div>';
+    if (!r3) {
+      h += "Before your first entry.";
+    } else if (r3.off) {
+      h += "Sunday: day off, no target. ";
+      if (r3.hasPL) h += "Bonus " + esc(fmtSigned(r3.earned)) + " counts toward your balance. ";
+      h += r3.carryOut < 0 ? ("Loss to recover on Monday: " + esc(fmtMoney(-r3.carryOut)) + ".") : (r3.carryOut > 0 ? ("Carries into Monday: " + esc(fmtMoney(r3.carryOut)) + ".") : "");
+    } else {
+      h += "Earned " + esc(fmtSigned(r3.earned)) + " · Carry in " + esc(fmtMoney(r3.carryIn)) + " · Effective " + esc(fmtMoney(r3.available)) + " / " + esc(fmtMoney(r3.target)) + "<br>";
+      if (r3.kind === "met") h += "Target met." + (r3.carryOut > 0 ? " " + esc(fmtMoney(r3.carryOut)) + " carries to the next trading day." : "");
+      else if (r3.kind === "done") h += "Covered by earlier surplus, nothing needed." + (r3.carryOut > 0 ? " " + esc(fmtMoney(r3.carryOut)) + " carries on." : "");
+      else if (r3.kind === "short") h += "Missed by " + esc(fmtMoney(r3.shortBy)) + "." + (r3.carryOut < 0 ? " A loss of " + esc(fmtMoney(-r3.carryOut)) + " carries forward." : "");
+      else if (r3.kind === "pending") h += esc(fmtMoney(r3.shortBy)) + " to go.";
+      else if (r3.kind === "none") h += "Set a daily target to see status.";
+      else h += "Projected: " + esc(fmtMoney(r3.shortBy)) + " needed, assuming nothing is earned before then.";
+    }
+    h += "</div>";
+    var dayEntries = state.entries.filter(function(e){ return e.date === calSel; }).sort(function(a, b){ return (a.createdAt || 0) - (b.createdAt || 0); });
+    if (dayEntries.length) {
+      h += "<ul>" + dayEntries.map(function(e){
+        return '<li><span class="tt-badge tt-badge-' + e.type + '">' + TYPES[e.type].label + '</span><strong>' + (e.type === "loss" ? "−" : "+") + esc(fmtMoney(e.amount)) + '</strong>' + (e.note ? '<span style="color:var(--muted)">' + esc(e.note) + '</span>' : "") + '</li>';
+      }).join("") + "</ul>";
+    }
+    if (calSel <= today) h += '<div class="tt-form-actions"><button type="button" class="tt-btn tt-btn-sm tt-btn-primary" id="calAddBtn">Add entry for this date</button></div>';
+    h += "</div>";
+    detEl.innerHTML = h;
+  }
+
+  $("calGrid").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-date]") : null;
+    if (!b) return;
+    var ds = b.getAttribute("data-date");
+    calSel = (calSel === ds) ? null : ds;
+    renderCalendar();
+  });
+  $("calDetail").addEventListener("click", function(ev){
+    if (!ev.target.closest || !ev.target.closest("#calAddBtn")) return;
+    if (editingId) resetForm(true);
+    $("entryDate").value = calSel;
+    setMsg("");
+    $("entryForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(function(){ $("entryAmount").focus(); }, 200);
+  });
+  $("calPrev").addEventListener("click", function(){
+    if (!calView) return;
+    calView = { y: calView.m === 0 ? calView.y - 1 : calView.y, m: (calView.m + 11) % 12 };
+    calSel = null; renderCalendar();
+  });
+  $("calNext").addEventListener("click", function(){
+    if (!calView) return;
+    calView = { y: calView.m === 11 ? calView.y + 1 : calView.y, m: (calView.m + 1) % 12 };
+    calSel = null; renderCalendar();
+  });
+  $("calToday").addEventListener("click", function(){ calView = null; calSel = null; renderCalendar(); });
 
   resetForm();
   renderAll();
